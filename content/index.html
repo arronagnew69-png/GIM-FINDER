@@ -64,7 +64,7 @@ body.float.standalone:not(.small) #grip{display:block}
 .so small,.so li{color:var(--mute);font-size:13px}
 .so ul{margin:4px 0 0;padding-left:18px}
 .so b{color:var(--ink)}
-.wild{color:var(--red);font-weight:700}#slay select,#slQ{width:100%;margin:4px 0 6px;padding:6px;background:var(--bg);color:inherit;border:1px solid var(--edge);border-radius:6px;font:inherit}#slL{max-height:220px;overflow-y:auto}#slL button.on{outline:2px solid var(--gold)}
+.wild{color:var(--red);font-weight:700}.slh{display:flex;align-items:center;gap:8px}.slh img{image-rendering:pixelated;flex:none}.sltabs{margin:4px 0 8px}#slay select,#slQ{width:100%;margin:4px 0 6px;padding:6px;background:var(--bg);color:inherit;border:1px solid var(--edge);border-radius:6px;font:inherit}#slL{max-height:220px;overflow-y:auto}#slL button.on{outline:2px solid var(--gold)}
 .so a,.more a{color:var(--gold)}
 .more{color:var(--mute);font-size:13px;margin-top:6px}
 .setup{padding:14px}
@@ -187,12 +187,15 @@ const DUNG = {
   wsc: [['Ice giant', '67', 1, '17–19'], ['Jelly', '78', 52, '23–25', 1], ['Green dragon', '88', 1, '19–27'], ['Dust devil', '93', 65, '25–28', 1], ['Lesser demon', '94', 1, '25–28'], ['Ankou', '98', 1, '19–22'],
     ['Greater demon', '104', 1, '29–32'], ['Abyssal demon', '124', 85, '29–33', 1], ['Bandit', '130', 1, ''], ['Hellhound', '136', 1, '21–24'], ['Black demon', '188', 1, '24–27'], ['Greater Nechryael', '200', 80, '22–25', 1], ['Black dragon', '247', 1, '30–32']]
 };
+// one Slayer tab with two parts: the task helper and the dungeon guide. Icon: the in-game Slayer skill icon (OSRS Wiki).
+const SLAYER_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAYCAMAAAAmopZHAAAAG1BMVEUAAAAAAAH////DqZmNg3m7uQN4d3ZCMSRZWFXjCMC1AAAAAXRSTlMAQObYZgAAAJNJREFUeNptzUsKAyAQBFGre/zc/8RBHTJg0hvhFWp7B/wT5nwCvXeYs0J5L6+xS/F7Zf7yWjv88SdwN8Zaiwp4jzHGWMD2ZEmHBwYoDtJlF9vBuizJXJekYK3DoPIMSCK+7s0ROoN0wrZ8CJQfpG8WYSTyJSIiHW7VDkSGHJZ4PU9DqyDfYYKW4UhAhA/vUWt5tA+SxARg2VEwWwAAAABJRU5ErkJggg==';
+const slHead = t => `<div class="card" id="slay"><button class="back" id="unbrowse">← Back</button><h3 class="slh"><img src="${SLAYER_ICON}" alt="" width="23" height="24"> Slayer</h3><div class="mver sltabs"><button data-sltab="task"${t === 'task' ? ' class="on"' : ''}>Task helper</button><button data-sltab="dung"${t === 'dung' ? ' class="on"' : ''}>Slayer dungeons</button></div>`;
 function dungeonsTab(){
   const CATB = 'data-box="1580,9980,1770,10120" data-dn="Catacombs of Kourend"', WSCB = 'data-box="3320,10020,3480,10180" data-dn="Wilderness Slayer Cave"';
   const WPAGE = { Skeleton: 'Skeleton (Catacombs of Kourend)', Cyclops: 'Cyclops (Catacombs of Kourend)' };
   const mon = (n, label, at) => `<button class="mapbtn" data-m="${esc(n)}" data-l="${esc(n)}"${at ? ' ' + at + (at === CATB && WPAGE[n] ? ` data-w="${esc(WPAGE[n])}"` : '') : ''}>${esc(label || n)}</button>`;
   const sl = l => l > 1 ? ` <span class="req">Slayer ${l}</span>` : '';
-  let h = '<div class="card"><button class="back" id="unbrowse">← Back</button><h3>Slayer dungeons</h3><p class="hint">Tap a monster for its map, stats and drops. Its drops panel has a toggle for the Catacombs or Wilderness version.</p>';
+  let h = slHead('dung') + '<p class="hint">Tap a monster for its map, stats and drops. Its drops panel has a toggle for the Catacombs or Wilderness version.</p>';
   h += `<h5>Catacombs of Kourend</h5><div class="so"><b>Where:</b> under Kourend Castle. Search the statue of King Rada I in the castle courtyard.${ab({ x: 1639, y: 3674 }, 'Catacombs entrance (statue)')}<br><small>Fastest: Xeric's talisman (Xeric's Heart) or Kourend Castle Teleport (after Client of Kourend). The 4 side exits open once you climb their vines from inside. After that, fairy ring CIS (Demon's Run) and DJR (Reeking Cove) work too.</small></div>`;
   h += `<div class="so"><b>Perks:</b><ul><li>Burying bones here restores Prayer: bones +1, big bones +2, dragon bones +4. A bonecrusher counts too. Ashes don't.</li><li>Multi-combat everywhere except the brutal dragons. No cannons. Monsters are a bit stronger than elsewhere.</li><li>Ancient shards (dropped by everything except ghosts) work on the centre altar to teleport between the 4 sections.</li></ul></div>`;
   h += `<div class="so"><b>Dark totem → Skotizo</b><ul><li>Every monster except ghosts can drop a totem piece. Pieces always come in order: base, then middle, then top.</li><li>Chance is 1/(500 − its HP), so low-HP monsters are fastest: hill giants are 1/465. Superior Slayer monsters always drop a piece.</li><li>Combine the 3 pieces, then use the totem on the altar in the centre to fight Skotizo once. He always drops a hard clue.</li></ul></div>`;
@@ -212,8 +215,7 @@ function render(){
     $('body').innerHTML = `<div class="card"><button class="back" id="back">← Back to results</button><h3>${icon(sel)}${esc(sel.n)}</h3>${sel.src.map(s => `<div class="so">${src(s)}</div>`).join('')}<p class="more">${sel.more ? sel.more + ' more sources on the wiki. ' : ''}<a href="${WIKI(sel.sail ? sel.src[0].link : sel.n)}" target="_blank" rel="noopener">Wiki page</a></p></div>`;
     return;
   }
-  if (!q && render.browse === 'slayer') { render.list = []; $('body').innerHTML = slayerTab(); slInit(); return; }
-  if (!q && render.browse === 'dungeons') { render.list = []; $('body').innerHTML = dungeonsTab(); return; }
+  if (!q && render.browse === 'slayer') { render.list = []; if (slGet('sl-tab', 'task') === 'dung') $('body').innerHTML = dungeonsTab(); else { $('body').innerHTML = slayerTab(); slInit(); } return; }
   if (!q && render.browse === 'sailing') {
     const groups = {}; IT.forEach((it, i) => { if (it.sail) (groups[it.c] = groups[it.c] || []).push(i); });
     const lvl = it => Math.min(...it.src.map(s => (s.skills || []).find(k => k[0] === 'Sailing')?.[1] || 99));
@@ -223,7 +225,7 @@ function render(){
     }
     $('body').innerHTML = h + '</div>'; return;
   }
-  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p><div class="res"><button id="browseSail"><span>⚓ Sailing: all boat parts and their recipes</span></button><button id="browseDung"><span>💀 Slayer dungeons: Catacombs and Wilderness Slayer Cave</span></button><button id="browseSlay"><span>🎯 Slayer task helper: where to go, what to bring, do it or skip it</span></button></div>'; render.list = []; render.places = []; return; }
+  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p><div class="res"><button id="browseSail"><span>⚓ Sailing: all boat parts and their recipes</span></button><button id="browseSlay"><span class="slh"><img src="' + SLAYER_ICON + '" alt="" width="23" height="24"> Slayer: task helper and Slayer dungeons</span></button></div>'; render.list = []; render.places = []; return; }
   const a = IT.filter(i => i.lc.startsWith(q)), b = IT.filter(i => !i.lc.startsWith(q) && i.lc.includes(q));
   const list = [...a.sort((x, y) => (y.u || 0) - (x.u || 0)), ...b.sort((x, y) => (y.u || 0) - (x.u || 0))].slice(0, 25);
   let places = [];
@@ -250,7 +252,6 @@ $('body').addEventListener('click', e => {
   const mt = e.target.closest('[data-item]'); if (mt) { e.preventDefault(); (render.stack = render.stack || []).push(sel); sel = IT[+mt.dataset.item]; render(); $('body').scrollTop = 0; return; }
   if (e.target.closest('#browseSail')) { render.browse = 'sailing'; render(); return; }
   if (e.target.closest('#browseSlay')) { render.browse = 'slayer'; render(); $('body').scrollTop = 0; return; }
-  if (e.target.closest('#browseDung')) { render.browse = 'dungeons'; render(); $('body').scrollTop = 0; return; }
   if (e.target.closest('#unbrowse')) { render.browse = null; render(); return; }
   if (e.target.closest('#back')) { if (render.stack && render.stack.length) { sel = render.stack.pop(); render(); return; } sel = null; render(); $('q').focus(); }
 });
@@ -870,7 +871,7 @@ const MELEE_T = [[60, 'dragon'], [40, 'rune'], [30, 'adamant'], [20, 'mithril'],
 const tierFor = lv => (MELEE_T.find(t => lv >= t[0]) || MELEE_T[6])[1];
 function slayerTab(){
   const pl = slGet('sl-player', SL_PLAYERS[0]), mi = slGet('sl-master', 0), m = MASTERS[mi] || MASTERS[0];
-  let h = `<div class="card" id="slay"><button class="back" id="unbrowse">← Back</button><h3>Slayer task helper</h3><p class="hint">Pick your master and task. Rated for an ironman's account (supplies, unlocks, points), not XP.</p>`;
+  let h = slHead('task') + `<p class="hint">Pick your master and task. Rated for an ironman's account (supplies, unlocks, points), not XP.</p>`;
   h += `<div class="mver">${SL_PLAYERS.map(p => `<button data-slp="${esc(p)}"${p === pl ? ' class="on"' : ''}>${esc(p)}</button>`).join('')}</div><p id="slLv" class="hint">Reading hiscores…</p>`;
   h += `<label class="hint">Master <select id="slM">${MASTERS.map((x, i) => `<option value="${i}"${i === mi ? ' selected' : ''}>${esc(x[0])}${x[2] ? ' (combat ' + x[2] + ')' : ''}</option>`).join('')}</select></label>`;
   h += `<p class="hint" id="slMi">${m[3] ? 'Needs ' + esc(m[3]) + '. ' : ''}${m[4]} points a task. Block costs ${m[5]} points, skip costs 30.</p>`;
@@ -880,8 +881,8 @@ function slayerTab(){
 async function slInit(){
   if (!$('slay')) return;
   const pl = slGet('sl-player', SL_PLAYERS[0]), mi = slGet('sl-master', 0), m = MASTERS[mi] || MASTERS[0];
-  slLevels(pl).then(l => { slInit.l = l; if ($('slLv')) $('slLv').innerHTML = `<b>${esc(pl)}</b>: combat ${l.Combat} · Slayer ${l.Slayer} · Attack ${l.Attack} · Strength ${l.Strength} · Defence ${l.Defence} · Ranged ${l.Ranged} · Magic ${l.Magic} · Prayer ${l.Prayer}${m[2] > l.Combat ? `<br><span class="req">${esc(m[0])} needs combat ${m[2]}; you're ${l.Combat}.</span>` : ''}`; slTags(); if (slInit.cur != null) slCard(slInit.cur); })
-    .catch(e => { slInit.l = null; if ($('slLv')) $('slLv').textContent = e.message === 'app' ? 'Levels come from the hiscores, which only the desktop app can read.' : e.message === 'none' ? `${pl} isn't on the hiscores.` : 'Could not reach the hiscores. Try again later.'; });
+  slLevels(pl).then(l => { slInit.l = l; if ($('slLv')) $('slLv').innerHTML = `<b>${esc(pl)}</b>: combat ${l.Combat} · Slayer ${l.Slayer} · Attack ${l.Attack} · Strength ${l.Strength} · Defence ${l.Defence} · Ranged ${l.Ranged} · Magic ${l.Magic} · Prayer ${l.Prayer} <button class="mapbtn" id="slRf">Refresh</button>${m[2] > l.Combat ? `<br><span class="req">${esc(m[0])} needs combat ${m[2]}; you're ${l.Combat}.</span>` : ''}`; slTags(); if (slInit.cur != null) slCard(slInit.cur); })
+    .catch(e => { slInit.l = null; if ($('slLv')) $('slLv').textContent = e.message === 'app' ? 'Levels come from the hiscores, which only the desktop app can read.' : e.message === 'none' ? `${pl} isn't on the hiscores.` : 'Could not reach the hiscores. Try again later.'; if ($('slLv') && e.message !== 'app') $('slLv').insertAdjacentHTML('beforeend', ' <button class="mapbtn" id="slRf">Refresh</button>'); });
   try {
     const r = await slTasks(m[1]); if (!$('slT')) return;
     slInit.r = r; const tw = r.reduce((s, x) => s + (x.w || 0), 0); slInit.tw = tw;
@@ -941,6 +942,8 @@ async function slCard(i){
   box.innerHTML = h; box.scrollIntoView({ block: 'nearest' });
 }
 $('body').addEventListener('click', e => {
+  const tb = e.target.closest('[data-sltab]'); if (tb) { slSet('sl-tab', tb.dataset.sltab); slInit.cur = null; render(); $('body').scrollTop = 0; return; }
+  if (e.target.closest('#slRf')) { const n = slGet('sl-player', SL_PLAYERS[0]); try { localStorage.removeItem('hs:' + n.toLowerCase()); } catch (er) {} slInit.cur = null; render(); return; }
   const p = e.target.closest('[data-slp]'); if (p) { slSet('sl-player', p.dataset.slp); slInit.cur = null; render(); return; }
   const t = e.target.closest('[data-slt]'); if (t) { document.querySelectorAll('#slL [data-slt]').forEach(b => b.classList.toggle('on', b === t)); slCard(+t.dataset.slt); }
 });
