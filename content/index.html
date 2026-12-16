@@ -160,7 +160,9 @@ const mb = (names, label) => ` <button class="mapbtn" data-m="${esc(names.filter
 const ab = (p, label) => ` <button class="mapbtn" data-at="${p.x},${p.y},${p.u || 0},${p.fl || 0}" data-l="${esc(label)}">Map</button>`;
 const GV = { mining: ['Mine', 'Mining'], woodcutting: ['Chop', 'Woodcutting'], fishing: ['Fish', 'Fishing'], hunter: ['Hunt', 'Hunter'], farming: ['Grow', 'Farming'], thieving: ['Steal', 'Thieving'], sailing: ['Salvage', 'Sailing'], smithing: ['Skill', 'Smithing'], firemaking: ['Skill', 'Firemaking'], crafting: ['Skill', 'Crafting'], construction: ['Skill', 'Construction'], agility: ['Skill', 'Agility'] };
 const gv = s => GV[s.kind] || ['Skill', s.kind ? s.kind[0].toUpperCase() + s.kind.slice(1) : 'Skill'];
-const rateTxt = r => r === 'Always' ? 'every time' : r;
+// any "a/b" drop rate shown as a simple "1/X" (4/128 becomes 1/32, 3/128 becomes 1/42.7)
+const simpRate = r => String(r ?? '').replace(/~?\s*([\d.,]+)\s*\/\s*([\d.,]+)/g, (m, a, b) => { a = +a.replace(/,/g, ''); b = +b.replace(/,/g, ''); if (!a || !b) return m; if (a >= b) return 'Always'; const x = b / a; return '1/' + (x >= 100 ? Math.round(x).toLocaleString('en-GB') : +x.toFixed(1)); });
+const rateTxt = r => r === 'Always' ? 'every time' : simpRate(r);
 const stockTxt = s => s.stock == null ? '' : s.stock === 'Unlimited' ? ' · Stock: unlimited' : ` · Stock: <b>${Number(s.stock).toLocaleString()}</b>${s.stock <= 50 ? ' <span class="req">(low: world-hop for more)</span>' : ''}${s.most ? ' <span class="most">most stock</span>' : ''}`;
 // a recipe ingredient like "10× Oak plank": tap it to open that item's card (where to get it)
 let BYNAME = null;
@@ -174,15 +176,15 @@ function src(s){
   if (s.t === 'shop') return `<span class="ty shop">Buy</span><b>${esc(s.name)}</b>${s.loc ? ' · ' + esc(s.loc) : ''}${mb([s.link, s.name], s.name)}<br><small>${s.price != null ? Number(s.price).toLocaleString() + ' ' + esc(s.cur === 'Coins' ? 'coins' : s.cur) : esc(s.cur)}${s.note ? ' · ' + esc(s.note) : ''}${stockTxt(s)}${s.req ? ' · <span class="req">Access: ' + esc(s.req) + '</span>' : ''}</small>`;
   if (s.t === 'picks') s = Object.assign({}, s, { objs: s.objs.map(o => Object.assign({}, o, { spots: o.spots.slice().sort((a, b) => (a.u || 0) - (b.u || 0) || fromHere(a.x, a.y) - fromHere(b.x, b.y)) })).sort((a, b) => Math.min(...a.spots.map(p => fromHere(p.x, p.y))) - Math.min(...b.spots.map(p => fromHere(p.x, p.y)))) });
   if (s.t === 'spawns' && HERE) s = Object.assign({}, s, { spots: s.spots.slice().sort((a, b) => (a.x == null) - (b.x == null) || /task-only|instance|minigame/i.test(a.loc) - /task-only|instance|minigame/i.test(b.loc) || (a.u || 0) - (b.u || 0) || fromHere(a.x || 0, a.y || 0) - fromHere(b.x || 0, b.y || 0)) });
-  if (s.t === 'picks') return `<span class="ty grab">Grab</span><b>Pick it or take it from:</b><ul>${s.objs.map(o => `<li><b>${esc(o.obj)}</b>${o.rate && o.rate !== 'Always' ? ' <small>(' + esc(o.rate) + ')</small>' : ''}${o.req ? ' <small class="req">' + esc(o.req) + '</small>' : ''}: ${o.spots.map(p => esc(p.near) + (p.wild ? ' <span class="wild">Wilderness</span>' : '') + ab(p, o.obj + ', ' + p.near)).join('; ')}</li>`).join('')}</ul>`;
+  if (s.t === 'picks') return `<span class="ty grab">Grab</span><b>Pick it or take it from:</b><ul>${s.objs.map(o => `<li><b>${esc(o.obj)}</b>${o.rate && o.rate !== 'Always' ? ' <small>(' + esc(simpRate(o.rate)) + ')</small>' : ''}${o.req ? ' <small class="req">' + esc(o.req) + '</small>' : ''}: ${o.spots.map(p => esc(p.near) + (p.wild ? ' <span class="wild">Wilderness</span>' : '') + ab(p, o.obj + ', ' + p.near)).join('; ')}</li>`).join('')}</ul>`;
   if (s.t === 'spawns') return `<span class="ty grab">Grab</span><b>Lying on the ground${HERE ? ' (closest to you first)' : ''}:</b><ul>${s.spots.map(p => `<li><b>${esc(p.loc || 'unknown spot')}</b>${p.wild ? ' <span class="wild">Wilderness: you can be attacked</span>' : ''}${p.u ? ' · underground' : ''}${p.fl ? ' · upstairs' : ''}${p.x != null ? ab(p, p.loc || 'Ground spawn') : ' · not on the main map'}</li>`).join('')}</ul>`;
   if (s.t === 'pick') return `<span class="ty grab">Grab</span><b>${esc(s.how)}</b>`;
   if (s.t === 'spawn') return `<span class="ty grab">Grab</span><b>On the ground: ${esc(s.loc)}</b>`;
   if (s.t === 'make') return `<span class="ty make">Make</span><b>${(s.skills || []).map(k => esc(k[1]) + ' ' + esc(k[0])).join(', ') || 'No skill needed'}</b><br><small>${[s.mats && s.mats.length ? s.mats.map(matLink).join(', ') : '', s.fac ? 'at ' + esc(s.fac) : '', s.tools ? 'with ' + esc(s.tools) : ''].filter(Boolean).join(' · ')}${s.how ? '<br>' + esc(s.how) : ''}</small>`;
   if (s.t === 'gather') { const [vb, sk] = gv(s); return `<span class="ty gather">${vb}</span><b>${esc(s.from)}</b> <small>(${esc(sk)}${s.lv != null ? ' level ' + esc(s.lv) : ''})</small>${mb(s.map || [s.link, String(s.from).split(' – ')[0]], s.map ? s.map[0] : s.from)}<br><small>${s.how ? esc(s.how) + '<br>' : ''}You get it ${esc(rateTxt(s.rate))}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}" target="_blank" rel="noopener">wiki</a></small>`; }
-  if (s.t === 'reward') return `<span class="ty reward">Reward</span><b>${esc(s.from)}</b><br><small>Rate ${esc(s.rate)}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}" target="_blank" rel="noopener">wiki</a></small>`;
+  if (s.t === 'reward') return `<span class="ty reward">Reward</span><b>${esc(s.from)}</b><br><small>Rate ${esc(simpRate(s.rate))}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}" target="_blank" rel="noopener">wiki</a></small>`;
   const kind = s.lv != null ? 'combat lvl ' + esc(s.lv) : 'combat';
-  return `<span class="ty drop">Drop</span><b>${esc(s.from)}</b> <small>(${kind})</small>${mb([s.link, String(s.from).split(' – ')[0]], s.from)}<br><small>Rate ${esc(s.rate)}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}#Drops" target="_blank" rel="noopener">drop table</a></small>`;
+  return `<span class="ty drop">Drop</span><b>${esc(s.from)}</b> <small>(${kind})</small>${mb([s.link, String(s.from).split(' – ')[0]], s.from)}<br><small>Rate ${esc(simpRate(s.rate))}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}#Drops" target="_blank" rel="noopener">drop table</a></small>`;
 }
 // ---- Slayer dungeons reference tab: Catacombs of Kourend and Wilderness Slayer Cave (OSRS Wiki, checked 16 Dec 2026) ----
 const DUNG = {
@@ -558,7 +560,7 @@ async function openMap(btn){
 }
 // ---- Monster info: stats, weaknesses and main drops, read live from the OSRS Wiki (cached for a week) ----
 const WAPI = 'https://oldschool.runescape.wiki/api.php?format=json&origin=*&';
-const MON_TTL = 7 * 864e5, MON_V = 3;
+const MON_TTL = 7 * 864e5, MON_V = 4;
 const wbucket = q => fetch(WAPI + 'action=bucket&query=' + encodeURIComponent(q)).then(r => r.json()).then(j => { if (j.error) throw new Error(j.error); return j.bucket || []; });
 const prate = s => { s = String(s || '').replace(/,/g, '').trim(); if (/^always$/i.test(s)) return 1; const m = s.match(/^~?([\d.]+)\s*\/\s*([\d.]+)/); return m ? +m[1] / +m[2] : 0; };
 const qrange = qs => { const n = []; let noted = false; qs.forEach(q => { if (/noted/i.test(q)) noted = true; (String(q).replace(/,/g, '').match(/\d+/g) || []).forEach(x => n.push(+x)); }); if (!n.length) return qs[0]; const lo = Math.min(...n), hi = Math.max(...n); return (lo === hi ? '' + lo : lo + '–' + hi) + (noted ? ' (noted)' : ''); };
@@ -634,7 +636,7 @@ function dropTable(keep, pets){
     else if (p > b.p) Object.assign(b, { r: x.rate, qs: [x.q], p });
   }
   const L = Object.values(by);
-  L.forEach(x => { if (x.cnt > 1) x.r = x.p >= 1 ? 'Always' : '1/' + (+(1 / x.p).toFixed(1)); x.q = qrange(x.qs); x.p = Math.min(x.p, 1); });
+  L.forEach(x => { if (x.cnt > 1) x.r = x.p >= 1 ? 'Always' : '1/' + (+(1 / x.p).toFixed(1)); x.r = simpRate(x.r); x.q = qrange(x.qs); x.p = Math.min(x.p, 1); });
   const main = L.filter(x => !x.ter), rest = main.filter(x => x.p < 1);
   const c = rest.slice().sort((a, b) => b.p - a.p).slice(0, 6), cs = new Set(c.map(x => x.n));
   const isClue = x => /^Clue scroll \(/.test(x.n), isPet = x => pets.has(x.n);
