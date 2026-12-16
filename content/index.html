@@ -21,13 +21,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 </head>
 <body>
 <style>
-#bubble{display:none;position:fixed;left:var(--bx,4px);top:var(--by,4px);width:72px;height:72px;align-items:center;justify-content:center}
+#bubble{display:none;position:fixed;left:var(--bx,4px);top:var(--by,4px);width:var(--bs,72px);height:var(--bs,72px);align-items:center;justify-content:center}
 body.float.small #bubble{display:flex}
 body.float.small #panel{display:none}
-.bwrap{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd27a,#c98418 60%,#7a4b0c);border:3px solid #1b1611;box-shadow:0 0 0 2px var(--gold);display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none}
+.bwrap{width:var(--bw,64px);height:var(--bw,64px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd27a,#c98418 60%,#7a4b0c);border:var(--bb,3px) solid #1b1611;box-shadow:0 0 0 var(--bg2,2px) var(--gold);box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none}
 .bwrap:active{cursor:grabbing}
-.bwrap button{pointer-events:none;width:38px;height:38px;border-radius:50%;border:0;background:#1b1611;display:flex;align-items:center;justify-content:center}
-.bwrap svg{width:22px;height:22px}
+.bwrap button{pointer-events:none;width:var(--bi,38px);height:var(--bi,38px);padding:0;border-radius:50%;border:0;background:#1b1611;display:flex;align-items:center;justify-content:center}
+.bwrap svg{width:var(--bv,22px);height:var(--bv,22px)}
 </style>
 <div id="bubble"><div class="bwrap" title="Hold and drag to move. Click to search."><button id="open" aria-label="Open item search"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb83f" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></button></div></div>
 
@@ -40,6 +40,7 @@ body.float.standalone:not(.small) #grip{display:block}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--edge)}
 #dragbar{cursor:grab;touch-action:none;user-select:none}
 .bar b{color:var(--gold);flex:1}
+.bar select{font:inherit;font-size:13px;color:var(--ink);background:#211b14;border:1px solid var(--edge);border-radius:6px;min-height:32px;margin-left:auto}
 .bar button{border:1px solid var(--edge);background:#211b14;border-radius:6px;min-height:32px;padding:2px 10px;font-size:14px}
 #q{margin:10px;font:inherit;font-size:16px;color:var(--ink);background:#120e0a;border:2px solid var(--edge);border-radius:8px;padding:9px 11px}
 #q:focus{border-color:var(--gold);outline:none}
@@ -82,7 +83,7 @@ body.float.standalone:not(.small) #grip{display:block}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div id="panel"><div id="grip" title="Drag to resize"></div>
- <div class="bar" id="dragbar"><b>Item finder</b><button id="mini" hidden>Shrink to bubble</button><button id="quit" hidden title="Close the finder">✕ Close</button></div>
+ <div class="bar" id="dragbar"><b>Item finder</b><select id="bsize" hidden title="Bubble size" aria-label="Bubble size"><option value="orb">Orb size</option><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select><button id="mini" hidden>Shrink to bubble</button><button id="quit" hidden title="Close the finder">✕ Close</button></div>
  <div id="setup" class="setup" hidden></div>
  <input id="q" type="search" placeholder="Item or place, e.g. iron bar, Zaff" autocomplete="off" aria-label="Search items and places">
  <div id="here"></div>
@@ -106,7 +107,24 @@ let IT = [], sel = null, D = null, floating = false;
 let HERE = null; try { HERE = JSON.parse(localStorage.getItem('gim-here') || 'null'); } catch (e) {}
 const hx = () => HERE ? HERE.x : 3222, hy = () => HERE ? HERE.y : 3218;
 const fromHere = (x, y) => Math.max(Math.abs(x - hx()), Math.abs(y - hy()));
-const SMALL = 72, BIG_W = 430, BIG_H = 680;
+const BIG_W = 430, BIG_H = 680;
+// bubble size: 'orb' matches the HP / Prayer / Run orbs by the minimap
+const BUBBLE_SIZES = { orb: 30, small: 40, medium: 56, large: 72 };
+let bubbleSizeKey = 'orb'; try { bubbleSizeKey = localStorage.getItem('finder-bubble-size') || 'orb'; } catch (e) {}
+let SMALL = BUBBLE_SIZES[bubbleSizeKey] || 30;
+function applyBubbleSize(){
+  const s = SMALL, st = document.documentElement.style, w = s - 2;
+  st.setProperty('--bs', s + 'px'); st.setProperty('--bw', w + 'px');
+  st.setProperty('--bb', (s <= 40 ? 2 : 3) + 'px'); st.setProperty('--bg2', (s <= 40 ? 1 : 2) + 'px');
+  st.setProperty('--bi', Math.round(w * 0.62) + 'px'); st.setProperty('--bv', Math.round(w * 0.36) + 'px');
+}
+applyBubbleSize();
+async function setBubbleSize(key){
+  if (!BUBBLE_SIZES[key]) return;
+  bubbleSizeKey = key; SMALL = BUBBLE_SIZES[key]; applyBubbleSize();
+  try { localStorage.setItem('finder-bubble-size', key); } catch (e) {}
+  if (document.body.classList.contains('small')) { await shrink(); }
+}
 // remembered panel size (the size you drag it to); falls back to 430x680
 let bigSize = { width: BIG_W, height: BIG_H };
 try { const s = JSON.parse(localStorage.getItem('finder-size') || 'null'); if (s && s.width >= 300 && s.height >= 300) bigSize = { width: Math.round(s.width), height: Math.round(s.height) }; } catch (e) {}
@@ -189,7 +207,7 @@ async function areaFor(x, y){
   const d = displays.find(d => x >= d.bounds.x && x < d.bounds.x + d.bounds.width && y >= d.bounds.y && y < d.bounds.y + d.bounds.height) || displays[0];
   return d ? d.workArea : null;
 }
-// put the 72px bubble's top-left at screen point (bx, by); the window itself may be bigger than asked, so the bubble is drawn wherever it needs to sit inside it
+// put the bubble's top-left at screen point (bx, by); the window itself may be bigger than asked, so the bubble is drawn wherever it needs to sit inside it
 async function placeBubble(bx, by, size){
   const a = await areaFor(bx + 36, by + 36);
   if (a) { bx = Math.min(Math.max(bx, a.x), a.x + a.width - SMALL); by = Math.min(Math.max(by, a.y), a.y + a.height - SMALL); }
@@ -244,7 +262,7 @@ function dragger(el, onClick){
     }
   };
   el.addEventListener('pointerdown', async e => {
-    if (e.button !== 0 || (el.id === 'dragbar' && e.target.closest('button'))) return;
+    if (e.button !== 0 || (el.id === 'dragbar' && e.target.closest('button, select'))) return;
     if (!D?.window) { if (onClick) onClick(); return; }
     try { el.setPointerCapture(e.pointerId); } catch (er) {}
     st = { moved: false, b: null, c0: null, sx: e.screenX, sy: e.screenY, small: document.body.classList.contains('small'), p0: bubbleAt ? { ...bubbleAt } : { x: 0, y: 0 } };
@@ -456,6 +474,7 @@ async function goFloat(){
   if (r.reloading) return;
   if (r.applied !== 'now') { await say('<h2>Almost there</h2><p>The floating bubble switches on the next time the app starts. <b>Right-click the finder in your taskbar and close it</b>, then open it again from your apps.</p>'); return; }
   floating = true; $('setup').hidden = true; $('mini').hidden = false;
+  $('bsize').hidden = false; $('bsize').value = bubbleSizeKey; $('bsize').onchange = () => setBubbleSize($('bsize').value);
   if (D.standalone) { document.body.classList.add('standalone'); $('quit').hidden = false; $('quit').onclick = () => D.app.quit(); }
   document.documentElement.classList.add('float'); document.body.classList.add('float');
   try { diag('place center ' + JSON.stringify(await D.window.place(big()))); } catch (e) { diag('place failed ' + e.message); }
@@ -466,7 +485,11 @@ async function goFloat(){
       await D.tray.set({ icon: drawIcon(), iconIsTemplate: false, toolTip: 'GIM item finder', menu: [
         { label: 'Open search', click: async () => { await D.window.show().catch(() => {}); grow(); } },
         { label: 'Move to centre of screen', click: async () => { await D.window.show().catch(() => {}); try { await D.window.place(big()); } catch (e) {} grow(); } },
-        { label: 'Shrink to bubble', click: () => shrink() }
+        { label: 'Shrink to bubble', click: () => shrink() },
+        { label: 'Bubble size: orb (like HP/Prayer)', click: () => setBubbleSize('orb') },
+        { label: 'Bubble size: small', click: () => setBubbleSize('small') },
+        { label: 'Bubble size: medium', click: () => setBubbleSize('medium') },
+        { label: 'Bubble size: large', click: () => setBubbleSize('large') }
       ] });
   } catch (e) {}
   try {

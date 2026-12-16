@@ -16,7 +16,7 @@ function createWindow(){
   win = new BrowserWindow({
     width: 460, height: 720, x: Math.round(wa.x + (wa.width - 460) / 2), y: Math.round(wa.y + (wa.height - 720) / 2),
     icon: path.join(__dirname, 'icon.ico'), frame: false, transparent: true, hasShadow: false, alwaysOnTop: true, skipTaskbar: false, resizable: true,
-    minWidth: 40, minHeight: 40, backgroundColor: '#00000000', title: 'GIM Item Finder', show: false,
+    minWidth: 1, minHeight: 1, backgroundColor: '#00000000', title: 'GIM Item Finder', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, backgroundThrottling: false }
   });
   win.setAlwaysOnTop(true, 'screen-saver');
