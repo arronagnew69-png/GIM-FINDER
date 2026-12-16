@@ -220,7 +220,7 @@ $('body').addEventListener('click', e => {
   if (e.target.closest('#back')) { if (render.stack && render.stack.length) { sel = render.stack.pop(); render(); return; } sel = null; render(); $('q').focus(); }
 });
 
-let bubbleAt = null, ignoring = false;
+let bubbleAt = null, ignoring = null; // null = unknown: a reload keeps the window's click-through state, so the first call always applies
 try { bubbleAt = JSON.parse(localStorage.getItem('finder-bubble') || 'null'); } catch (e) {}
 const saveBubble = () => { try { localStorage.setItem('finder-bubble', JSON.stringify(bubbleAt)); } catch (e) {} };
 async function clickThrough(on){
@@ -625,6 +625,7 @@ async function goFloat(){
   if (r.reloading) return;
   if (r.applied !== 'now') { await say('<h2>Almost there</h2><p>The floating bubble switches on the next time the app starts. <b>Right-click the finder in your taskbar and close it</b>, then open it again from your apps.</p>'); return; }
   floating = true; $('setup').hidden = true; $('mini').hidden = false;
+  await clickThrough(false); // undo any click-through left over from before a reload
   $('bsize').hidden = false; $('bsize').value = bubbleSizeKey; $('bsize').onchange = () => setBubbleSize($('bsize').value);
   if (D.standalone) { document.body.classList.add('standalone'); $('quit').hidden = false; $('quit').onclick = () => D.app.quit(); }
   document.documentElement.classList.add('float'); document.body.classList.add('float');

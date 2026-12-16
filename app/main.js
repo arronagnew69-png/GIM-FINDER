@@ -23,6 +23,8 @@ function createWindow(){
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('gim://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   win.once('ready-to-show', () => win.show());
+  // a reload keeps click-through on; switch it off so the page starts clickable
+  win.webContents.on('did-start-loading', () => { if (win) win.setIgnoreMouseEvents(false); });
   if (process.env.GIM_DEBUG) win.webContents.on('console-message', (e, lvl, msg) => fs.appendFileSync(process.env.GIM_DEBUG, msg + '\n'));
   win.loadURL('gim://app/index.html');
   win.on('closed', () => { win = null; });
