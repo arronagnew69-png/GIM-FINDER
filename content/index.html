@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIM item finder</title>
+<meta name="claude:search" content="A small floating item finder for an Old School RuneScape ironman. It sits as a movable bubble over the game; click it to search any item and see where to buy it, pick it up for free, make it or get it as a drop. Dark brown and gold, like the game's own interface.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1611;--panel:#2a231b;--edge:#4a3d2c;--ink:#f3e6cf;--mute:#bfae92;--gold:#ffb83f;--green:#3fd46a;--red:#ff6a55;--blue:#7fd4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
+html.float,body.float{background:transparent!important;color-scheme:normal}
+html.float.small,body.float.small{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bubble{display:none;position:fixed;left:var(--bx,4px);top:var(--by,4px);width:72px;height:72px;align-items:center;justify-content:center}
+body.float.small #bubble{display:flex}
+body.float.small #panel{display:none}
+.bwrap{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd27a,#c98418 60%,#7a4b0c);border:3px solid #1b1611;box-shadow:0 0 0 2px var(--gold);display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none}
+.bwrap:active{cursor:grabbing}
+.bwrap button{pointer-events:none;width:38px;height:38px;border-radius:50%;border:0;background:#1b1611;display:flex;align-items:center;justify-content:center}
+.bwrap svg{width:22px;height:22px}
+</style>
+<div id="bubble"><div class="bwrap" title="Hold and drag to move. Click to search."><button id="open" aria-label="Open item search"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb83f" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></button></div></div>
+
+<style>
+#panel{display:flex;flex-direction:column;height:100%;background:var(--bg);border:2px solid var(--gold);border-radius:12px;overflow:hidden}
+body:not(.float) #panel{border:0;border-radius:0}
+#panel{position:relative}
+#grip{position:absolute;right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;display:none;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--gold) 50%,var(--gold) 58%,transparent 58%,transparent 70%,var(--gold) 70%,var(--gold) 78%,transparent 78%);border-bottom-right-radius:10px}
+body.float.standalone:not(.small) #grip{display:block}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--edge)}
+#dragbar{cursor:grab;touch-action:none;user-select:none}
+.bar b{color:var(--gold);flex:1}
+.bar button{border:1px solid var(--edge);background:#211b14;border-radius:6px;min-height:32px;padding:2px 10px;font-size:14px}
+#q{margin:10px;font:inherit;font-size:16px;color:var(--ink);background:#120e0a;border:2px solid var(--edge);border-radius:8px;padding:9px 11px}
+#q:focus{border-color:var(--gold);outline:none}
+#body{flex:1;overflow-y:auto;padding:0 10px 12px}
+.res button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--edge);background:var(--panel);border-radius:6px;padding:4px 8px;min-height:44px;margin-bottom:4px}
+.res button:hover,.res button:focus{border-color:var(--gold);outline:none}
+.res small{margin-left:auto;color:var(--mute);font-size:12px}
+.ic{flex:none;width:36px;height:32px;background-repeat:no-repeat;image-rendering:pixelated}
+.hint{color:var(--mute);font-size:14px;margin:6px 2px}
+#here{margin:-4px 10px 6px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#here b{color:#7fd4ff}
+#here button{border:1px solid var(--edge);background:#2a2118;color:var(--ink);border-radius:6px;padding:1px 8px;min-height:28px;font-size:13px}
+#here select{font:inherit;font-size:13px;color:var(--ink);background:#120e0a;border:1px solid var(--edge);border-radius:6px;min-height:28px;max-width:150px}
+.res .pt{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;background:#4a3d2c;color:var(--ink);margin-left:auto}
+.res h5{margin:10px 2px 4px;color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.card h3{display:flex;align-items:center;gap:8px;margin:4px 0 8px;color:var(--gold);font-size:20px}
+.back{border:0;background:none;color:var(--gold);text-decoration:underline;padding:4px 0;min-height:32px}
+.so{border-top:1px solid var(--edge);padding:8px 0}
+.ty{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;margin-right:6px}
+.ty.shop{background:var(--green);color:#0d1a10}.ty.grab{background:var(--blue);color:#08202b}.ty.make{background:var(--gold);color:#241a08}.ty.drop{background:var(--red);color:#2a0b07}.req{color:#ffb86b}.most{background:#2f5a2a;color:#c9f5b5;border-radius:4px;padding:0 5px;font-size:12px;font-weight:700}.ty.gather{background:#9ad06a;color:#13200a}.ty.reward{background:#c9a0ff;color:#1d0f33}
+.so small,.so li{color:var(--mute);font-size:13px}
+.so ul{margin:4px 0 0;padding-left:18px}
+.so b{color:var(--ink)}
+.wild{color:var(--red);font-weight:700}
+.so a,.more a{color:var(--gold)}
+.more{color:var(--mute);font-size:13px;margin-top:6px}
+.setup{padding:14px}
+.setup h2{color:var(--gold);margin:0 0 6px;font-size:22px}
+.setup p{color:var(--mute);margin:6px 0}
+.setup button{border:2px solid var(--gold);background:#3a2c12;color:var(--gold);border-radius:8px;padding:8px 14px;min-height:44px;font-weight:700;margin-top:6px}
+#mapv{display:none;flex-direction:column;flex:1;min-height:0}
+#mapv.on{display:flex}
+#mapEl{flex:1;min-height:240px;background:#28364a;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+#mapInfo{max-height:42%;overflow-y:auto;padding:8px 12px;font-size:14px}
+#mapInfo h4{margin:2px 0 4px;color:var(--gold);font-size:16px}
+#mapInfo ol{margin:4px 0;padding-left:20px}#mapInfo li{margin:3px 0}
+#mapInfo .warn{color:#e7b3ff}
+.mapbtn{border:1px solid var(--gold);background:#3a2c12;color:var(--gold);border-radius:6px;padding:1px 8px;min-height:30px;font-size:13px;font-weight:700;margin:2px 4px 2px 0}
+.leaflet-popup-content{font:13px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;color:#111}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<div id="panel"><div id="grip" title="Drag to resize"></div>
+ <div class="bar" id="dragbar"><b>Item finder</b><button id="mini" hidden>Shrink to bubble</button><button id="quit" hidden title="Close the finder">✕ Close</button></div>
+ <div id="setup" class="setup" hidden></div>
+ <input id="q" type="search" placeholder="Item or place, e.g. iron bar, Zaff" autocomplete="off" aria-label="Search items and places">
+ <div id="here"></div>
+ <div id="body"><p class="hint">Loading items…</p></div>
+ <div id="mapv"><div class="bar" style="app-region:no-drag;-webkit-app-region:no-drag"><button id="mback">← Back</button><b id="mtitle" style="font-size:14px"></b></div><div id="mapEl"></div><div id="mapInfo"></div></div>
+</div>
+
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const LOG = []; let ddb = null, ft = null;
+const flush = () => { clearTimeout(ft); ft = setTimeout(() => { if (ddb) ddb.doc('diag/last').set({ log: LOG.slice(-80), at: Date.now(), ua: navigator.userAgent, size: innerWidth + 'x' + innerHeight }).catch(() => {}); }, 400); };
+const diag = m => { LOG.push(new Date().toLocaleTimeString() + ' ' + m); flush(); };
+window.addEventListener('error', e => diag('ERROR ' + e.message));
+window.addEventListener('unhandledrejection', e => diag('REJECT ' + (e.reason && e.reason.message || e.reason)));
+diag('page loaded ' + innerWidth + 'x' + innerHeight);
+(async () => { try { ddb = await window.claude?.use('db'); diag('db ' + (ddb ? 'ok' : 'null')); } catch (e) {} })();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const WIKI = n => 'https://oldschool.runescape.wiki/w/' + encodeURIComponent(String(n).replace(/ /g, '_'));
+let IT = [], sel = null, D = null, floating = false;
+let HERE = null; try { HERE = JSON.parse(localStorage.getItem('gim-here') || 'null'); } catch (e) {}
+const hx = () => HERE ? HERE.x : 3222, hy = () => HERE ? HERE.y : 3218;
+const fromHere = (x, y) => Math.max(Math.abs(x - hx()), Math.abs(y - hy()));
+const SMALL = 72, BIG_W = 430, BIG_H = 680;
+// remembered panel size (the size you drag it to); falls back to 430x680
+let bigSize = { width: BIG_W, height: BIG_H };
+try { const s = JSON.parse(localStorage.getItem('finder-size') || 'null'); if (s && s.width >= 300 && s.height >= 300) bigSize = { width: Math.round(s.width), height: Math.round(s.height) }; } catch (e) {}
+const big = () => ({ anchor: 'center', width: bigSize.width, height: bigSize.height });
+function rememberSize(w, h){
+  if (!(w >= 300 && h >= 300)) return;
+  bigSize = { width: Math.round(w), height: Math.round(h) };
+  try { localStorage.setItem('finder-size', JSON.stringify(bigSize)); } catch (e) {}
+}
+
+function icon(it){
+  if (it.i == null || it.i < 0) return '<span class="ic"></span>';
+  const s = Math.floor(it.i / 1024), k = it.i % 1024;
+  return `<span class="ic" style="background-image:url(icons${s}.webp);background-position:-${(k % 32) * 36}px -${Math.floor(k / 32) * 32}px"></span>`;
+}
+const mb = (names, label) => ` <button class="mapbtn" data-m="${esc(names.filter(Boolean).join('|'))}" data-l="${esc(label)}">Map</button>`;
+const ab = (p, label) => ` <button class="mapbtn" data-at="${p.x},${p.y},${p.u || 0},${p.fl || 0}" data-l="${esc(label)}">Map</button>`;
+const GV = { mining: ['Mine', 'Mining'], woodcutting: ['Chop', 'Woodcutting'], fishing: ['Fish', 'Fishing'], hunter: ['Hunt', 'Hunter'], farming: ['Grow', 'Farming'], thieving: ['Steal', 'Thieving'], sailing: ['Salvage', 'Sailing'], smithing: ['Skill', 'Smithing'], firemaking: ['Skill', 'Firemaking'], crafting: ['Skill', 'Crafting'], construction: ['Skill', 'Construction'], agility: ['Skill', 'Agility'] };
+const gv = s => GV[s.kind] || ['Skill', s.kind ? s.kind[0].toUpperCase() + s.kind.slice(1) : 'Skill'];
+const rateTxt = r => r === 'Always' ? 'every time' : r;
+const stockTxt = s => s.stock == null ? '' : s.stock === 'Unlimited' ? ' · Stock: unlimited' : ` · Stock: <b>${Number(s.stock).toLocaleString()}</b>${s.stock <= 50 ? ' <span class="req">(low: world-hop for more)</span>' : ''}${s.most ? ' <span class="most">most stock</span>' : ''}`;
+function src(s){
+  if (s.t === 'shop') return `<span class="ty shop">Buy</span><b>${esc(s.name)}</b>${s.loc ? ' · ' + esc(s.loc) : ''}${mb([s.link, s.name], s.name)}<br><small>${s.price != null ? Number(s.price).toLocaleString() + ' ' + esc(s.cur === 'Coins' ? 'coins' : s.cur) : esc(s.cur)}${s.note ? ' · ' + esc(s.note) : ''}${stockTxt(s)}${s.req ? ' · <span class="req">Access: ' + esc(s.req) + '</span>' : ''}</small>`;
+  if (s.t === 'picks') s = Object.assign({}, s, { objs: s.objs.map(o => Object.assign({}, o, { spots: o.spots.slice().sort((a, b) => (a.u || 0) - (b.u || 0) || fromHere(a.x, a.y) - fromHere(b.x, b.y)) })).sort((a, b) => Math.min(...a.spots.map(p => fromHere(p.x, p.y))) - Math.min(...b.spots.map(p => fromHere(p.x, p.y)))) });
+  if (s.t === 'spawns' && HERE) s = Object.assign({}, s, { spots: s.spots.slice().sort((a, b) => (a.x == null) - (b.x == null) || /task-only|instance|minigame/i.test(a.loc) - /task-only|instance|minigame/i.test(b.loc) || (a.u || 0) - (b.u || 0) || fromHere(a.x || 0, a.y || 0) - fromHere(b.x || 0, b.y || 0)) });
+  if (s.t === 'picks') return `<span class="ty grab">Grab</span><b>Pick it or take it from:</b><ul>${s.objs.map(o => `<li><b>${esc(o.obj)}</b>${o.rate && o.rate !== 'Always' ? ' <small>(' + esc(o.rate) + ')</small>' : ''}${o.req ? ' <small class="req">' + esc(o.req) + '</small>' : ''}: ${o.spots.map(p => esc(p.near) + (p.wild ? ' <span class="wild">Wilderness</span>' : '') + ab(p, o.obj + ', ' + p.near)).join('; ')}</li>`).join('')}</ul>`;
+  if (s.t === 'spawns') return `<span class="ty grab">Grab</span><b>Lying on the ground${HERE ? ' (closest to you first)' : ''}:</b><ul>${s.spots.map(p => `<li><b>${esc(p.loc || 'unknown spot')}</b>${p.wild ? ' <span class="wild">Wilderness: you can be attacked</span>' : ''}${p.u ? ' · underground' : ''}${p.fl ? ' · upstairs' : ''}${p.x != null ? ab(p, p.loc || 'Ground spawn') : ' · not on the main map'}</li>`).join('')}</ul>`;
+  if (s.t === 'pick') return `<span class="ty grab">Grab</span><b>${esc(s.how)}</b>`;
+  if (s.t === 'spawn') return `<span class="ty grab">Grab</span><b>On the ground: ${esc(s.loc)}</b>`;
+  if (s.t === 'make') return `<span class="ty make">Make</span><b>${(s.skills || []).map(k => esc(k[1]) + ' ' + esc(k[0])).join(', ') || 'No skill needed'}</b><br><small>${[s.mats && s.mats.length ? esc(s.mats.join(', ')) : '', s.fac ? 'at ' + esc(s.fac) : '', s.tools ? 'with ' + esc(s.tools) : ''].filter(Boolean).join(' · ')}${s.how ? '<br>' + esc(s.how) : ''}</small>`;
+  if (s.t === 'gather') { const [vb, sk] = gv(s); return `<span class="ty gather">${vb}</span><b>${esc(s.from)}</b> <small>(${esc(sk)}${s.lv != null ? ' level ' + esc(s.lv) : ''})</small>${mb(s.map || [s.link, String(s.from).split(' – ')[0]], s.map ? s.map[0] : s.from)}<br><small>${s.how ? esc(s.how) + '<br>' : ''}You get it ${esc(rateTxt(s.rate))}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}" target="_blank" rel="noopener">wiki</a></small>`; }
+  if (s.t === 'reward') return `<span class="ty reward">Reward</span><b>${esc(s.from)}</b><br><small>Rate ${esc(s.rate)}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}" target="_blank" rel="noopener">wiki</a></small>`;
+  const kind = s.lv != null ? 'combat lvl ' + esc(s.lv) : 'combat';
+  return `<span class="ty drop">Drop</span><b>${esc(s.from)}</b> <small>(${kind})</small>${mb([s.link, String(s.from).split(' – ')[0]], s.from)}<br><small>Rate ${esc(s.rate)}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}#Drops" target="_blank" rel="noopener">drop table</a></small>`;
+}
+function render(){
+  const q = $('q').value.trim().toLowerCase();
+  if (sel) {
+    $('body').innerHTML = `<div class="card"><button class="back" id="back">← Back to results</button><h3>${icon(sel)}${esc(sel.n)}</h3>${sel.src.map(s => `<div class="so">${src(s)}</div>`).join('')}<p class="more">${sel.more ? sel.more + ' more sources on the wiki. ' : ''}<a href="${WIKI(sel.n)}" target="_blank" rel="noopener">Wiki page</a></p></div>`;
+    return;
+  }
+  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p>'; render.list = []; render.places = []; return; }
+  const a = IT.filter(i => i.lc.startsWith(q)), b = IT.filter(i => !i.lc.startsWith(q) && i.lc.includes(q));
+  const list = [...a.sort((x, y) => (y.u || 0) - (x.u || 0)), ...b.sort((x, y) => (y.u || 0) - (x.u || 0))].slice(0, 25);
+  let places = [];
+  if (PL) {
+    const sc = p => [p.lc, ...p.al].includes(q) ? 0 : [p.lc, ...p.al].some(n => n.startsWith(q)) ? 1 : [p.lc, ...p.al].some(n => q.split(/\s+/).every(w => n.includes(w))) ? 2 : 9;
+    const W = { Place: 3, NPC: 2.5, Shop: 2.5, Quest: 2.5, Monster: 2 };
+    places = PL.filter(p => !p.n.startsWith('User:')).map(p => ({ p, s: sc(p) })).filter(o => o.s < 9).sort((x, y) => x.s - y.s || (W[y.p.t] || 1) - (W[x.p.t] || 1) || x.p.n.length - y.p.n.length).slice(0, 25).map(o => o.p);
+  } else loadPL().then(() => { if ($('q').value.trim().toLowerCase() === q && !sel) render(); }).catch(() => {});
+  const ih = list.map((i, k) => `<button data-k="${k}">${icon(i)}<span>${esc(i.n)}</span><small>${i.src[0] ? (i.src[0].t === 'gather' ? gv(i.src[0])[0].toLowerCase() : { shop: 'buy', make: 'make', drop: 'drop', reward: 'reward' }[i.src[0].t] || 'grab') : ''}</small></button>`).join('');
+  const ph = places.map((p, k) => `<button data-pk="${k}"><span>${esc(p.n)}<small style="display:block">${esc(p.o || !p.p.length ? 'Not on the main map' : [p.l, p.p.length > 1 ? p.p.length + ' spots' : '', p.u ? 'underground' : ''].filter(Boolean).join(' · '))}</small></span><span class="pt">${esc(p.t)}</span></button>`).join('');
+  // put whichever group has an exact/starting match first
+  const placeFirst = places.length && places[0].lc === q && !(list[0] && list[0].lc === q);
+  const blocks = [list.length ? '<h5>Items</h5>' + ih : '', places.length ? '<h5>On the map</h5>' + ph : (PL ? '' : '<p class="hint">Loading places…</p>')];
+  if (placeFirst) blocks.reverse();
+  $('body').innerHTML = list.length || places.length || !PL ? `<div class="res">${blocks.join('')}</div>` : '<p class="hint">Nothing matches. Try fewer letters.</p>';
+  render.list = list; render.places = places; render.placeFirst = placeFirst;
+}
+$('q').addEventListener('input', () => { sel = null; render(); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !sel) { if (render.placeFirst || !(render.list && render.list[0])) { if (render.places && render.places[0]) openMap({ place: render.places[0] }); } else { sel = render.list[0]; render(); } } if (e.key === 'Escape') { if (sel) { sel = null; render(); } else if (floating) shrink(); } });
+$('body').addEventListener('click', e => {
+  const m = e.target.closest('[data-m],[data-at]'); if (m) { openMap(m); return; }
+  const pk = e.target.closest('[data-pk]'); if (pk) { openMap({ place: render.places[+pk.dataset.pk] }); return; }
+  const r = e.target.closest('[data-k]'); if (r) { sel = render.list[+r.dataset.k]; render(); $('body').scrollTop = 0; return; }
+  if (e.target.closest('#back')) { sel = null; render(); $('q').focus(); }
+});
+
+let bubbleAt = null, ignoring = false;
+try { bubbleAt = JSON.parse(localStorage.getItem('finder-bubble') || 'null'); } catch (e) {}
+const saveBubble = () => { try { localStorage.setItem('finder-bubble', JSON.stringify(bubbleAt)); } catch (e) {} };
+async function clickThrough(on){
+  if (!D?.window || ignoring === on) return;
+  ignoring = on;
+  try { await D.window.setIgnoreMouseEvents(on, on ? { forward: true } : undefined); } catch (e) { diag('ignoreMouse ' + e.message); }
+}
+let displays = null;
+async function areaFor(x, y){
+  if (!displays) { try { displays = await D.screen.getAllDisplays(); } catch (e) { displays = []; } }
+  const d = displays.find(d => x >= d.bounds.x && x < d.bounds.x + d.bounds.width && y >= d.bounds.y && y < d.bounds.y + d.bounds.height) || displays[0];
+  return d ? d.workArea : null;
+}
+// put the 72px bubble's top-left at screen point (bx, by); the window itself may be bigger than asked, so the bubble is drawn wherever it needs to sit inside it
+async function placeBubble(bx, by, size){
+  const a = await areaFor(bx + 36, by + 36);
+  if (a) { bx = Math.min(Math.max(bx, a.x), a.x + a.width - SMALL); by = Math.min(Math.max(by, a.y), a.y + a.height - SMALL); }
+  const W = size.width, H = size.height;
+  let wx = bx, wy = by;
+  if (a) { wx = Math.min(Math.max(bx, a.x), a.x + a.width - W); wy = Math.min(Math.max(by, a.y), a.y + a.height - H); }
+  await D.window.setBounds({ x: Math.round(wx), y: Math.round(wy), width: W, height: H }).catch(e => diag('setBounds ' + e.message));
+  document.documentElement.style.setProperty('--bx', Math.round(bx - wx) + 'px');
+  document.documentElement.style.setProperty('--by', Math.round(by - wy) + 'px');
+  bubbleAt = { x: Math.round(bx), y: Math.round(by) };
+}
+async function grow(){
+  await clickThrough(false);
+  document.body.classList.remove('small'); document.documentElement.classList.remove('small');
+  try { await D.window.place(big()); } catch (e) {}
+  $('q').focus(); $('q').select();
+}
+async function shrink(){
+  if (!document.body.classList.contains('small')) { try { const b = await D.window.getBounds(); rememberSize(b.width, b.height); } catch (e) {} }
+  document.body.classList.add('small'); document.documentElement.classList.add('small');
+  let size = { width: SMALL, height: SMALL };
+  try { size = await D.window.place({ pin: 'top_left', width: SMALL, height: SMALL }); } catch (e) {}
+  if (!bubbleAt) { const a = await areaFor(0, 0); bubbleAt = a ? { x: a.x + a.width - SMALL - 40, y: a.y + 40 } : { x: 40, y: 40 }; }
+  await placeBubble(bubbleAt.x, bubbleAt.y, size);
+  diag('bubble window ' + JSON.stringify(size) + ' bubble at ' + JSON.stringify(bubbleAt));
+  await clickThrough(true);
+}
+// let clicks pass through the see-through part of the window; catch them again over the bubble
+document.addEventListener('mousemove', e => { if (!document.body.classList.contains('small') || dragging) return; const over = !!e.target.closest('.bwrap'); clickThrough(!over); });
+let dragging = false;
+// also remember the size while you resize, in case the app is closed while open
+let rzT = null;
+window.addEventListener('resize', () => { if (!floating || document.body.classList.contains('small')) return; clearTimeout(rzT); rzT = setTimeout(() => { if (!document.body.classList.contains('small') && innerWidth >= 300 && innerHeight >= 300) rememberSize(innerWidth, innerHeight); }, 400); });
+
+// hand-made dragging: hold and move the bubble or the panel's top bar
+function dragger(el, onClick){
+  let st = null;
+  const cursor = async () => { try { return await D.screen.getCursorScreenPoint(); } catch (e) { return null; } };
+  const loop = async () => {
+    while (st) {
+      const c = await cursor();
+      if (!st) break;
+      if (c && st.b && st.c0) {
+        const dx = c.x - st.c0.x, dy = c.y - st.c0.y;
+        if (!st.moved && Math.abs(dx) + Math.abs(dy) >= 4) st.moved = true;
+        if (st.moved) {
+          if (st.small) await placeBubble(st.p0.x + dx, st.p0.y + dy, { width: st.b.width, height: st.b.height });
+          else await D.window.setBounds({ x: Math.round(st.b.x + dx), y: Math.round(st.b.y + dy), width: st.b.width, height: st.b.height }).catch(e => diag('setBounds ' + e.message));
+        }
+      }
+      await new Promise(r => requestAnimationFrame(r));
+    }
+  };
+  el.addEventListener('pointerdown', async e => {
+    if (e.button !== 0 || (el.id === 'dragbar' && e.target.closest('button'))) return;
+    if (!D?.window) { if (onClick) onClick(); return; }
+    try { el.setPointerCapture(e.pointerId); } catch (er) {}
+    st = { moved: false, b: null, c0: null, sx: e.screenX, sy: e.screenY, small: document.body.classList.contains('small'), p0: bubbleAt ? { ...bubbleAt } : { x: 0, y: 0 } };
+    dragging = true;
+    const [b, c0] = await Promise.all([D.window.getBounds().catch(() => null), cursor()]);
+    if (!st) return;
+    st.b = b; st.c0 = c0;
+    if (!c0) diag('cursor position unavailable');
+    loop();
+  });
+  el.addEventListener('pointermove', e => { if (st && !st.c0 && Math.abs(e.screenX - st.sx) + Math.abs(e.screenY - st.sy) >= 4) st.moved = true; if (st && e.buttons === 0) end(e); });
+  const end = e => { if (!st) return; const moved = st.moved; st = null;
+    dragging = false;
+    if (moved && document.body.classList.contains('small')) saveBubble(); try { el.releasePointerCapture(e.pointerId); } catch (er) {} if (!moved && onClick) onClick(); };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', () => { st = null; dragging = false; });
+  window.addEventListener('blur', () => { st = null; dragging = false; });
+}
+dragger(document.querySelector('.bwrap'), grow);
+// resize handle (only shown in the standalone Windows app, where the window has no edges to drag)
+(() => {
+  const g = $('grip'); let st = null;
+  const loop = async () => {
+    while (st) {
+      const c = await D.screen.getCursorScreenPoint().catch(() => null);
+      if (!st) break;
+      if (c && st.b) { const w = Math.max(300, st.b.width + c.x - st.c0.x), h = Math.max(300, st.b.height + c.y - st.c0.y); await D.window.setBounds({ x: st.b.x, y: st.b.y, width: Math.round(w), height: Math.round(h) }).catch(() => {}); st.w = w; st.h = h; }
+      await new Promise(r => requestAnimationFrame(r));
+    }
+  };
+  g.addEventListener('pointerdown', async e => {
+    if (e.button !== 0 || !D?.window) return; e.preventDefault(); try { g.setPointerCapture(e.pointerId); } catch (er) {}
+    st = { b: null, c0: null }; dragging = true;
+    const [b, c0] = await Promise.all([D.window.getBounds(), D.screen.getCursorScreenPoint()]).catch(() => [null, null]);
+    if (!st || !b || !c0) { st = null; dragging = false; return; } st.b = b; st.c0 = c0; loop();
+  });
+  const end = () => { if (!st) return; if (st.w) rememberSize(st.w, st.h); st = null; dragging = false; };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  g.addEventListener('pointermove', e => { if (st && e.buttons === 0) end(); });
+})();
+dragger($('dragbar'), null);
+
+const TOWNS = {"towns": [["Lumbridge", 3188, 3220], ["Varrock", 3210, 3448], ["Draynor Village", 3103, 3265], ["Port Sarim", 3029, 3221], ["Rimmington", 2952, 3221], ["Edgeville", 3080, 3492], ["Barbarian Village", 3080, 3427], ["Al Kharid", 3290, 3185], ["Ice Mountain", 3010, 3486], ["Wizards' Tower", 3109, 3160], ["Taverley", 2910, 3451], ["Burthorpe", 2870, 3544], ["Catherby", 2814, 3443], ["Seers' Village", 2710, 3485], ["East Ardougne", 2624, 3300], ["West Ardougne", 2500, 3305], ["Ardougne", 2570, 3300], ["Yanille", 2577, 3090], ["Rellekka", 2658, 3677], ["Canifis", 3493, 3488], ["Brimhaven", 2760, 3195], ["Musa Point", 2904, 3162], ["Karamja", 2843, 3070], ["Tree Gnome Stronghold", 2440, 3460], ["Entrana", 2840, 3358], ["Lumbridge Swamp", 3188, 3163], ["Champions' Guild", 3191, 3357], ["Grand Exchange", 3165, 3490], ["Fishing Guild", 2609, 3424], ["Port Khazard", 2653, 3159], ["Witchaven", 2720, 3287], ["Hosidius", 1762, 3598], ["Shayzien", 1517, 3592], ["Lovakengj", 1505, 3801], ["Arceuus", 1700, 3800], ["Port Piscarilius", 1803, 3752], ["Pollnivneach", 3358, 2974], ["Nardah", 3427, 2911], ["Sophanem", 3297, 2783], ["Menaphos", 3200, 2745], ["Mort'ton", 3487, 3288], ["Port Phasmatys", 3679, 3486], ["Burgh de Rott", 3502, 3220], ["Lletya", 2338, 3171], ["Fossil Island", 3730, 3807], ["Lunar Isle", 2117, 3903], ["Neitiznot", 2331, 3802], ["Jatizso", 2405, 3805], ["Miscellania", 2560, 3870], ["Etceteria", 2604, 3873], ["Waterbirth Island", 2525, 3743], ["Mos Le'Harmless", 3735, 2999], ["Tai Bwo Wannai", 2795, 3065], ["Ape Atoll", 2750, 2750], ["Corsair Cove", 2573, 2856], ["Feldip Hills", 2515, 2954], ["Gu'Tanoth", 2524, 3035], ["Castle Wars", 2407, 3105], ["Observatory", 2441, 3162], ["Digsite", 3354, 3420], ["Exam Centre", 3352, 3340], ["Draynor Manor", 3104, 3355], ["Dark Wizards' Tower", 2909, 3335], ["Crafting Guild", 2932, 3281], ["Civitas illa Fortis", 1725, 3128], ["Aldarin", 1391, 2935], ["Sunset Coast", 1530, 2983], ["Fortis Colosseum", 1824, 3107], ["Kourend Castle", 1628, 3673], ["Mount Quidamortem", 1246, 3550], ["Port Tyras", 2153, 3122], ["Darkmeyer", 3597, 3360], ["Slepe", 3724, 3335], ["Meiyerditch", 3615, 3250], ["Legends' Guild", 2729, 3368], ["Ranging Guild", 2665, 3432], ["Myths' Guild", 2457, 2846], ["Heroes' Guild", 2893, 3510], ["Woodcutting Guild", 1614, 3499], ["Farming Guild", 1249, 3737], ["Wintertodt Camp", 1630, 3938], ["Barbarian Outpost", 2549, 3558], ["Isafdar", 2244, 3182], ["Falador", 2965, 3380], ["Camelot", 2757, 3477], ["Shilo Village", 2852, 2955], ["Tree Gnome Village", 2525, 3167], ["Goblin Village", 2956, 3505], ["Monastery", 3052, 3490], ["Fight Arena", 2585, 3150], ["Paterdomus", 3405, 3488], ["Hemenster", 2636, 3440], ["Ferox Enclave", 3137, 3623]], "tips": {"Lumbridge": "Home Teleport (free from the spellbook every 30 minutes) or Lumbridge Teleport (31 Magic).", "Varrock": "Varrock Teleport (25 Magic), or walk north from Lumbridge.", "Grand Exchange": "Varrock Teleport (25 Magic), then walk north-west.", "Falador": "Falador Teleport (37 Magic), or walk north-west from Draynor Village.", "Draynor Village": "Walk north-west from Lumbridge.", "Port Sarim": "Walk south from Falador.", "Rimmington": "Walk south-west from Falador.", "Edgeville": "Amulet of glory teleport, or walk north-west from Varrock.", "Barbarian Village": "Walk west from Varrock along the road to Falador.", "Al Kharid": "East of Lumbridge through the toll gate (10 coins, free after Prince Ali Rescue).", "Ice Mountain": "Walk north-east out of Falador.", "Monastery": "Walk north-east out of Falador, past Ice Mountain.", "Goblin Village": "Walk north out of Falador.", "Wizards' Tower": "Walk south from Draynor Village and cross the bridge.", "Taverley": "Walk west out of Falador.", "Burthorpe": "Games necklace teleport, or walk north-west from Falador through Taverley.", "Catherby": "Camelot Teleport (45 Magic), then walk east.", "Seers' Village": "Camelot Teleport (45 Magic).", "Camelot": "Camelot Teleport (45 Magic).", "East Ardougne": "Ardougne Teleport (51 Magic, after Plague City).", "West Ardougne": "Ardougne Teleport (51 Magic, after Plague City), then walk west.", "Ardougne": "Ardougne Teleport (51 Magic, after Plague City).", "Hemenster": "Walk north from Ardougne or east from Seers' Village.", "Yanille": "Watchtower Teleport (58 Magic, after Watchtower).", "Rellekka": "Walk north from Seers' Village.", "Canifis": "Go east through Paterdomus temple (needs Priest in Peril).", "Port Phasmatys": "Go east through Paterdomus (Priest in Peril), then east past Canifis.", "Brimhaven": "Boat from Port Sarim to Musa Point (30 coins), then walk west.", "Musa Point": "Boat from Port Sarim (30 coins).", "Karamja": "Boat from Port Sarim to Musa Point (30 coins).", "Entrana": "Boat from Port Sarim. No weapons or armour allowed.", "Hosidius": "Boat from Veos in Port Sarim, or Xeric's talisman.", "Port Piscarilius": "Boat from Veos in Port Sarim.", "Shayzien": "Boat from Veos in Port Sarim, then walk; or Xeric's talisman.", "Lovakengj": "Boat from Veos in Port Sarim, then walk; or a Kourend minecart.", "Arceuus": "Boat from Veos in Port Sarim, then walk north.", "Wintertodt Camp": "Games necklace teleport, or boat to Kourend and walk north.", "Tree Gnome Stronghold": "Spirit tree, or walk north-west from Ardougne.", "Paterdomus": "Walk east from Varrock along the river.", "Civitas illa Fortis": "Talk to Primio, just east of the Varrock east bank (open after Children of the Sun).", "Ferox Enclave": "Ring of dueling teleport (safe zone in the Wilderness), or walk north from Edgeville over the Wilderness ditch."}};
+let PL = null, LMAP = null, LP = null, mapReady = null;
+const g2ll = (x, y) => [-(192 + 3 * (4160 - y) - 1.5) / 4, (192 + 3 * (x - 1024) + 1.5) / 4];
+const DIRS = ['east', 'north-east', 'north', 'north-west', 'west', 'south-west', 'south', 'south-east'];
+const compass = (dx, dy) => DIRS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
+const cheb = (a, b, x, y) => Math.max(Math.abs(a - x), Math.abs(b - y));
+function nearestTown(x, y){
+  let best = null, tip = null;
+  for (const [n, tx, ty] of TOWNS.towns) { const d = cheb(tx, ty, x, y); if (!best || d < best.d) best = { n, tx, ty, d }; if (TOWNS.tips[n] && (!tip || d < tip.d)) tip = { n, tx, ty, d }; }
+  return tip && best && best.d > 12 && tip.d <= best.d + 60 ? tip : best;
+}
+const ENT = /^(trapdoor|ladder|staircase|stairs|cave|cave entrance|hole|entrance|tunnel|rope|dungeon entrance|manhole|steps)\b/i;
+function waysDown(x, y){
+  return PL.filter(e => ENT.test(e.n) && e.p.some(q => !q[2])).map(e => { const q = e.p.filter(q => !q[2]).sort((a, b) => cheb(a[0], a[1], x, y) - cheb(b[0], b[1], x, y))[0]; return { e, q, d: cheb(q[0], q[1], x, y) }; }).filter(o => o.d <= 40).sort((a, b) => a.d - b.d).slice(0, 2);
+}
+function findPlace(names){
+  for (const raw of names) {
+    if (!raw) continue;
+    const n = String(raw).toLowerCase(), n2 = n.replace(/\.$/, '');
+    const hit = PL.find(p => p.lc === n || p.lc.replace(/\.$/, '') === n2) || PL.find(p => p.al.includes(n) || p.al.includes(n2));
+    if (hit && hit.p.length) return hit;
+  }
+  return null;
+}
+function addScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+let plP = null;
+function loadPL(){
+  const ue = s => String(s || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ');
+  if (!plP) plP = fetch('places.json').then(r => r.json()).then(a => { a.forEach(p => { p.n = ue(p.n); p.l = ue(p.l); p.lc = p.n.toLowerCase(); p.al = (p.a || []).map(x => ue(x).toLowerCase()); }); PL = a; }).catch(e => { plP = null; throw e; });
+  return plP;
+}
+function loadMap(){
+  if (!mapReady) mapReady = (async () => {
+    await Promise.all([addScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'), loadPL()]);
+    const b = [[-6528 / 4, 0], [0, 9216 / 4]];
+    LMAP = L.map('mapEl', { crs: L.CRS.Simple, minZoom: -1, maxZoom: 4, zoomSnap: 0.5, attributionControl: false });
+    L.tileLayer('map/{z}/{x}_{y}.webp', { tileSize: 512, minNativeZoom: 0, maxNativeZoom: 2, minZoom: -1, maxZoom: 4, bounds: b, noWrap: true }).addTo(LMAP);
+    LMAP.setView(g2ll(3210, 3300), 1);
+    LP = L.layerGroup().addTo(LMAP); HL = L.layerGroup().addTo(LMAP); drawHere();
+  })().catch(e => { mapReady = null; throw e; });
+  return mapReady;
+}
+let HL = null;
+const ll2g = ll => ({ x: Math.round((4 * ll.lng - 193.5) / 3 + 1024), y: Math.round(4160 - (-4 * ll.lat - 190.5) / 3) });
+function hereLabel(x, y){ const t = nearestTown(x, y); return t ? (t.d <= 12 ? t.n : t.d + ' steps ' + compass(x - t.tx, y - t.ty) + ' of ' + t.n) : 'a map spot'; }
+function setHere(x, y, label){
+  HERE = { x, y, label: label || hereLabel(x, y) };
+  try { localStorage.setItem('gim-here', JSON.stringify(HERE)); } catch (e) {}
+  renderHere(); drawHere(); if (sel) render();
+}
+function drawHere(){
+  if (!HL) return; HL.clearLayers();
+  if (HERE) L.circleMarker(g2ll(HERE.x, HERE.y), { radius: 8, color: '#08202b', weight: 3, fillColor: '#7fd4ff', fillOpacity: 1 }).addTo(HL).bindTooltip('You', { permanent: true, direction: 'top', offset: [0, -8] });
+}
+function renderHere(){
+  const opts = TOWNS.towns.map(t => t[0]).sort().map(n => `<option>${esc(n)}</option>`).join('');
+  $('here').innerHTML = `You: <b>${HERE ? esc(HERE.label) : 'not set'}</b><button id="hset">Set on map</button><select id="htown" aria-label="Pick your town"><option value="">or pick a town…</option>${opts}</select>${HERE ? '<button id="hclr">Clear</button>' : ''}`;
+}
+$('here').addEventListener('change', e => { if (e.target.id !== 'htown' || !e.target.value) return; const t = TOWNS.towns.find(t => t[0] === e.target.value); if (t) setHere(t[1], t[2], t[0]); });
+$('here').addEventListener('click', async e => {
+  if (e.target.id === 'hclr') { HERE = null; try { localStorage.removeItem('gim-here'); } catch (er) {} renderHere(); drawHere(); if (sel) render(); return; }
+  if (e.target.id !== 'hset') return;
+  showMapView('Where are you?');
+  try { await loadMap(); } catch (er) { $('mapInfo').textContent = 'Could not load the map. Try again.'; return; }
+  LMAP.invalidateSize(); LP.clearLayers();
+  if (HERE) LMAP.setView(g2ll(HERE.x, HERE.y), 2);
+  $('mapInfo').innerHTML = '<h4>Where are you?</h4><p>Tap the map where your character is standing. Drag to pan, scroll to zoom.</p>';
+  LMAP.getContainer().style.cursor = 'crosshair';
+  LMAP.off('click'); LMAP.once('click', ev => { LMAP.getContainer().style.cursor = ''; const g = ll2g(ev.latlng); setHere(g.x, g.y); $('mapInfo').innerHTML = `<h4>Location set</h4><p>You're at <b>${esc(HERE.label)}</b>. Spots and directions now start from here. Tap Back to search.</p>`; });
+});
+function showMapView(title){
+  $('body').style.display = 'none'; $('q').style.display = 'none'; $('here').style.display = 'none'; $('mapv').classList.add('on');
+  $('mtitle').textContent = title || ''; $('mapInfo').textContent = 'Loading map…';
+}
+async function openMap(btn){
+  const P = btn.place, ds = btn.dataset || {};
+  showMapView(P ? P.n : ds.l);
+  try { await loadMap(); } catch (e) { $('mapInfo').textContent = 'Could not load the map. Try again.'; return; }
+  LMAP.invalidateSize(); LMAP.off('click'); LMAP.getContainer().style.cursor = '';
+  let pts = [], loc = '';
+  if (ds.at) { const [x, y, u, fl] = ds.at.split(',').map(Number); pts = [[x, y, u, fl]]; }
+  else {
+    const p = P || findPlace(ds.m.split('|'));
+    if (!p || !p.p.length || p.o) { LP.clearLayers(); $('mapInfo').innerHTML = `<p class="warn">The wiki has no spot on the main map for this one: it may be in an instance or a separate area.</p><p><a href="${WIKI(p ? p.n : ds.m.split('|')[0])}" target="_blank" rel="noopener" style="color:var(--gold)">Wiki page</a></p>`; return; }
+    pts = p.p.slice().sort((a, b) => (a[2] || 0) - (b[2] || 0) || fromHere(a[0], a[1]) - fromHere(b[0], b[1])); loc = [P ? P.t : '', p.l || ''].filter(Boolean).join(' · ');
+  }
+  LP.clearLayers();
+  const lls = pts.slice(0, 40).map(([x, y, u]) => { const ll = g2ll(x, y); L.circleMarker(ll, { radius: 10, color: u ? '#e7b3ff' : '#fff', weight: 3, dashArray: u ? '4 3' : null, fillColor: u ? '#8a3fd4' : '#ff3b2f', fillOpacity: .95 }).addTo(LP); return ll; });
+  const [x, y, u, fl] = pts[0];
+  const downs = u ? waysDown(x, y) : [];
+  downs.forEach(o => { const ll = g2ll(o.q[0], o.q[1]); L.circleMarker(ll, { radius: 10, color: '#1b1611', weight: 3, fillColor: '#ffb83f', fillOpacity: 1 }).addTo(LP).bindPopup('Way down: ' + esc(o.e.n)); lls.push(ll); });
+  const ping = L.circleMarker(g2ll(x, y), { radius: 22, color: '#ffb83f', weight: 3, fill: false }).addTo(LP);
+  let r = 22; const iv = setInterval(() => { r = r >= 40 ? 14 : r + 2; try { ping.setRadius(r); } catch (e) { clearInterval(iv); } }, 60); setTimeout(() => clearInterval(iv), 4000);
+  if (lls.length === 1) LMAP.setView(lls[0], 3); else LMAP.fitBounds(L.latLngBounds(lls).pad(0.3), { maxZoom: 3 });
+  const t = nearestTown(x, y);
+  let h = `${loc ? '<p>' + esc(loc) + '</p>' : ''}<h4>How to get there</h4><ol>`;
+  const dh = HERE ? fromHere(x, y) : 9999;
+  if (HERE && dh <= 150) {
+    h += dh <= 3 ? `<li>You're right there.</li>` : `<li>From you (${esc(HERE.label)}): about <b>${dh} steps ${compass(x - HERE.x, y - HERE.y)}</b> to the pin. Your blue dot is on the map.</li>`;
+  } else if (t) {
+    h += `<li>${TOWNS.tips[t.n] ? 'Get to <b>' + esc(t.n) + '</b>: ' + esc(TOWNS.tips[t.n]) : 'Head to <b>' + esc(t.n) + '</b>.'}</li>`;
+    h += t.d <= 12 ? `<li>It's right in ${esc(t.n)}.</li>` : `<li>Then about <b>${t.d} steps ${compass(x - t.tx, y - t.ty)}</b> to the pin.</li>`;
+  }
+  if (u) h += `<li class="warn">It's underground.${downs.length ? ' Way down (gold pin): <b>' + downs.map(o => esc(o.e.n)).join('</b> or <b>') + '</b>.' : ' Look for a ladder, trapdoor or cave entrance by the pin.'}</li>`;
+  if (fl) h += '<li>Go upstairs at that spot.</li>';
+  if (pts.length > 1) h += `<li>${pts.length} spots in total: the closest to ${HERE ? 'you' : 'Lumbridge'} is pinged.</li>`;
+  $('mapInfo').innerHTML = h + '</ol>';
+}
+$('mback').onclick = () => { if (LMAP) { LMAP.off('click'); LMAP.getContainer().style.cursor = ''; } $('mapv').classList.remove('on'); $('body').style.display = ''; $('q').style.display = ''; $('here').style.display = ''; };
+$('mini').onclick = shrink;
+
+function drawIcon(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(90, 80, 10, 128, 128, 128); gr.addColorStop(0, '#ffd27a'); gr.addColorStop(.6, '#c98418'); gr.addColorStop(1, '#7a4b0c');
+  g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#1b1611'; g.beginPath(); g.arc(128, 128, 82, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#ffb83f'; g.lineWidth = 18; g.lineCap = 'round';
+  g.beginPath(); g.arc(114, 114, 40, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(144, 144); g.lineTo(178, 178); g.stroke();
+  return c.toDataURL('image/png');
+}
+
+async function setupDesktop(){
+  D = await window.claude?.use('desktop');
+  diag('desktop: ' + (D ? Object.keys(D).join(',') : 'null'));
+  if (!D?.window) {
+    const st = await D?.install?.state?.().catch(() => 'unavailable');
+    diag('not in app window; install state ' + st);
+    if (st === 'available' || (st === 'installed' && D.install.open)) {
+      $('setup').hidden = false;
+      $('setup').innerHTML = `<h2>Float it over the game</h2><p>Install this as a desktop app to get a small gold bubble that stays on top of RuneLite. Drag it anywhere, click it to search, or press <b>Ctrl+Shift+F</b>. You can also search right here.</p><button id="inst">${st === 'installed' ? 'Open the app' : 'Install as app'}</button>`;
+      $('inst').onclick = () => D.install[st === 'installed' ? 'open' : 'request']().catch(() => {});
+    }
+    return;
+  }
+  D.app.dock.setIcon(drawIcon()).catch(() => {});
+  try { const g0 = await D.window.getOptions(); diag('options saved ' + JSON.stringify(g0.options) + ' applied ' + JSON.stringify(g0.applied)); } catch (e) { diag('getOptions failed ' + e.message); }
+  // window size is handled by setOptions below
+  const perms = await D.permissions.state().catch(e => (diag('perm state failed ' + e.message), {}));
+  diag('perms ' + JSON.stringify(perms));
+  try { diag('bounds ' + JSON.stringify(await D.window.getBounds())); } catch (e) { diag('bounds failed ' + e.message); }
+  const NORMAL = { width: BIG_W, height: BIG_H };
+  if (perms.overlay !== 'granted') {
+    try {
+      const g = await D.window.getOptions();
+      if (JSON.stringify(g.options) !== JSON.stringify(NORMAL)) { const r0 = await D.window.setOptions(NORMAL); diag('reset to normal window ' + JSON.stringify(r0)); if (r0.reloading) return; }
+    } catch (e) { diag('reset failed ' + e.message); }
+    $('setup').hidden = false;
+    $('setup').innerHTML = `<h2>Turn on the floating bubble</h2><p>This lets the finder stay on top of the game as a small bubble you can drag anywhere, and opens it with <b>Ctrl+Shift+F</b>.</p><button id="turnon">Turn on floating bubble</button>`;
+    $('turnon').onclick = async () => {
+      const r = await D.permissions.request(['overlay', 'shortcuts', 'menu-bar']).catch(e => (diag('request failed ' + e.message), {}));
+      diag('request result ' + JSON.stringify(r));
+      if (r.overlay === 'granted') await goFloat();
+      else $('setup').innerHTML = '<p>The floating bubble is off, so the finder stays a normal window. You can turn it on later from the app\'s Permissions.</p>';
+    };
+    return;
+  }
+  await goFloat();
+}
+async function goFloat(){
+  const say = async (html) => { $('setup').hidden = false; $('setup').innerHTML = html; try { await D.window.place({ pin: 'top_left', width: BIG_W, height: 360 }); } catch (e) {} };
+  let r;
+  try {
+    r = await D.window.setOptions({ frame: false, dragHeight: 0, transparent: true, alwaysOnTop: true, hasShadow: false, width: BIG_W, height: BIG_H });
+    diag('setOptions ' + JSON.stringify(r));
+  } catch (e) { diag('setOptions failed ' + e.message); await say('<h2>Bubble not available</h2><p>Couldn\'t switch to the floating bubble (' + esc(e.message) + '). The finder still works here as a normal window.</p>'); return; }
+  if (r.reloading) return;
+  if (r.applied !== 'now') { await say('<h2>Almost there</h2><p>The floating bubble switches on the next time the app starts. <b>Right-click the finder in your taskbar and close it</b>, then open it again from your apps.</p>'); return; }
+  floating = true; $('setup').hidden = true; $('mini').hidden = false;
+  if (D.standalone) { document.body.classList.add('standalone'); $('quit').hidden = false; $('quit').onclick = () => D.app.quit(); }
+  document.documentElement.classList.add('float'); document.body.classList.add('float');
+  try { diag('place center ' + JSON.stringify(await D.window.place(big()))); } catch (e) { diag('place failed ' + e.message); }
+  try { await D.window.show(); } catch (e) {}
+  try { diag('bounds after ' + JSON.stringify(await D.window.getBounds())); } catch (e) {}
+  try {
+    if ((await D.permissions.state('menu-bar')) !== 'denied')
+      await D.tray.set({ icon: drawIcon(), iconIsTemplate: false, toolTip: 'GIM item finder', menu: [
+        { label: 'Open search', click: async () => { await D.window.show().catch(() => {}); grow(); } },
+        { label: 'Move to centre of screen', click: async () => { await D.window.show().catch(() => {}); try { await D.window.place(big()); } catch (e) {} grow(); } },
+        { label: 'Shrink to bubble', click: () => shrink() }
+      ] });
+  } catch (e) {}
+  try {
+    if ((await D.permissions.state('shortcuts')) !== 'denied')
+      await D.globalShortcut.register('Control+Shift+F', async () => { await D.window.show().catch(() => {}); if (document.body.classList.contains('small')) grow(); else shrink(); });
+  } catch (e) {}
+}
+
+(async () => {
+  try {
+    const r = await fetch('items.json');
+    const reader = r.body.getReader(); const parts = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; $('body').innerHTML = `<p class="hint">Loading items… ${(got / 1e6).toFixed(1)} MB</p>`; }
+    const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    IT = JSON.parse(new TextDecoder().decode(all)); IT.forEach(i => i.lc = i.n.toLowerCase());
+    render(); loadPL().catch(() => {});
+  } catch (e) { $('body').innerHTML = '<p class="hint">Could not load the item list. Reopen to try again.</p>'; }
+})();
+renderHere();
+setupDesktop().catch(e => diag('setup crashed ' + e.message));
+}
+</script>
+</body>
+</html>
