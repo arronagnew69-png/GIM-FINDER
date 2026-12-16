@@ -1,5 +1,5 @@
 {
-"version": "2026.12.16.0835",
+"version": "2026.12.16.0850",
 "files": {
 "app/config.json": "5b172f59e44f9188dc13f872d15c63d11ff959e8f99a3c43c2a90867742633aa",
 "app/icon.ico": "3cd3b65585cc6a22859d76d6d939630e7d3ea2acbd35ff4926b0ad6c29a61f9f",
@@ -15,7 +15,7 @@
 "content/icons6.webp": "ce8fe22c29ac8fc25f63b68401fb47dd1cb97447b21a0cb07c95b88abb92619d",
 "content/icons7.webp": "e53c44680aca17c7521c8e3751d6da8d8506a9ad2531acf462caf002bd5b2c88",
 "content/icons8.webp": "7faf8618f4bdfc9ccc7b3f56f28442927e203851cc1907810f222f4887191d3b",
-"content/index.html": "550ab4c51c011b9c56832434ff236698c2637f490097b7730b2f4ec4b70b9acb",
+"content/index.html": "d741ee28515d90abaf10eaa17a1fabfac363318eac3aa032e079daa4dcc9f748",
 "content/items.json": "a6eacfad7021d5ed5d1c0988a4fa145b35446c753c373457a2305f73fb1b99b0",
 "content/map/0/0_0.webp": "50a2d571c5ac47bad5b726f4f1b7ab8726e50ae914a1a6db108a0452a5601630",
 "content/map/0/0_1.webp": "e037689a4f1f463ecf73210fc484864c2ee3c55f8d816934021efb650b8d177c",

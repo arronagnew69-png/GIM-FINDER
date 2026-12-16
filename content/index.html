@@ -85,7 +85,7 @@ body.float.standalone:not(.small) #grip{display:block}
 .mdef{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:3px 8px}.mdef .lo{color:#9ad06a;font-weight:700}
 .mver{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}.mver button{border:1px solid var(--edge);background:#211b14;border-radius:5px;font-size:12px;padding:1px 7px;min-height:26px}.mver button.on{border-color:var(--gold);color:var(--gold)}
 .mon h4{margin:8px 0 2px!important;font-size:14px!important}
-.mdrop{font-size:13px;margin:4px 0}.ty.pet{background:#ff8fc8;color:#2b0a1b}.mmore summary{cursor:pointer;color:var(--gold);font-size:13px}.mmore ul{max-height:180px;overflow-y:auto}.mdrop ul{margin:2px 0 0;padding-left:18px}.mdrop li{margin:0!important}.mdrop small{color:var(--mute)}
+.mslay{font-size:13px;margin:5px 0;border-top:1px solid var(--edge);padding-top:4px}.mslay small{color:var(--mute)}.mdrop{font-size:13px;margin:4px 0}.ty.pet{background:#ff8fc8;color:#2b0a1b}.mmore summary{cursor:pointer;color:var(--gold);font-size:13px}.mmore ul{max-height:180px;overflow-y:auto}.mdrop ul{margin:2px 0 0;padding-left:18px}.mdrop li{margin:0!important}.mdrop small{color:var(--mute)}
 .leaflet-popup-content{font:13px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;color:#111}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -444,7 +444,7 @@ async function openMap(btn){
 }
 // ---- Monster info: stats, weaknesses and main drops, read live from the OSRS Wiki (cached for a week) ----
 const WAPI = 'https://oldschool.runescape.wiki/api.php?format=json&origin=*&';
-const MON_TTL = 7 * 864e5, MON_V = 2;
+const MON_TTL = 7 * 864e5, MON_V = 3;
 const wbucket = q => fetch(WAPI + 'action=bucket&query=' + encodeURIComponent(q)).then(r => r.json()).then(j => { if (j.error) throw new Error(j.error); return j.bucket || []; });
 const prate = s => { s = String(s || '').replace(/,/g, '').trim(); if (/^always$/i.test(s)) return 1; const m = s.match(/^~?([\d.]+)\s*\/\s*([\d.]+)/); return m ? +m[1] / +m[2] : 0; };
 const qrange = qs => { const n = []; let noted = false; qs.forEach(q => { if (/noted/i.test(q)) noted = true; (String(q).replace(/,/g, '').match(/\d+/g) || []).forEach(x => n.push(+x)); }); if (!n.length) return qs[0]; const lo = Math.min(...n), hi = Math.max(...n); return (lo === hi ? '' + lo : lo + '–' + hi) + (noted ? ' (noted)' : ''); };
@@ -466,7 +466,7 @@ async function fetchMonster(name){
   if (!pg || pg.missing || !pg.revisions) { localStorage.setItem(key, JSON.stringify({ v: MON_V, t: Date.now(), d: null })); return null; }
   const title = pg.title, T = title.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const [ib, dl] = await Promise.all([
-    wbucket(`bucket('infobox_monster').select('version_anchor','default_version','combat_level','hitpoints','max_hit','attack_style','is_aggressive','poisonous','slayer_level','elemental_weakness','elemental_weakness_percent','stab_defence_bonus','slash_defence_bonus','crush_defence_bonus','magic_defence_bonus','light_range_defence_bonus','standard_range_defence_bonus','heavy_range_defence_bonus','venom_resistance','attribute').where('page_name','${T}').limit(50).run()`),
+    wbucket(`bucket('infobox_monster').select('version_anchor','default_version','combat_level','hitpoints','max_hit','attack_style','is_aggressive','poisonous','slayer_level','elemental_weakness','elemental_weakness_percent','stab_defence_bonus','slash_defence_bonus','crush_defence_bonus','magic_defence_bonus','light_range_defence_bonus','standard_range_defence_bonus','heavy_range_defence_bonus','venom_resistance','attribute','slayer_category','assigned_by').where('page_name','${T}').limit(50).run()`),
     wbucket(`bucket('dropsline').select('item_name','drop_json').where('page_name','${T}').limit(1000).run()`)
   ]);
   let d = null;
@@ -482,7 +482,9 @@ async function fetchMonster(name){
     // which tertiary drops are pets (wiki category), so the pet gets its own line
     const names = [...new Set(dl.map(r => r.item_name).filter(Boolean))], pets = new Set();
     try { await Promise.all(Array.from({ length: Math.ceil(names.length / 50) }, (_, i) => fetch(WAPI + 'action=query&formatversion=2&prop=categories&clcategories=Category:Pets&cllimit=max&titles=' + encodeURIComponent(names.slice(i * 50, i * 50 + 50).join('|'))).then(r => r.json()).then(c => (c.query.pages || []).forEach(p => { if (p.categories && p.categories.length) pets.add(p.title); })))); } catch (e) {}
-    d = { title, v: vs, drops: summariseDrops(dl, dropSections(pg.revisions[0].slots.main.content), pets) };
+    const sm = ib.find(m => m.slayer_category && m.slayer_category.length) || {};
+    d = { title, v: vs, drops: summariseDrops(dl, dropSections(pg.revisions[0].slots.main.content), pets),
+      slay: sm.slayer_category ? { cat: sm.slayer_category.join(', '), by: (sm.assigned_by || []).map(x => x[0].toUpperCase() + x.slice(1)) } : null };
   }
   try { localStorage.setItem(key, JSON.stringify({ v: MON_V, t: Date.now(), d })); } catch (e) {}
   return d;
@@ -493,18 +495,27 @@ function summariseDrops(list, sec, pets){
   for (const r of list) {
     let j; try { j = JSON.parse(r.drop_json); } catch (e) { continue; }
     if (j['Drop type'] !== 'combat') continue;
-    const it = r.item_name || j['Dropped item']; if (!it || it === 'Nothing' || /^Blighted /.test(it)) continue;
+    const it = r.item_name || j['Dropped item']; if (!it || it === 'Nothing') continue;
     const ss = sec[it]; let s = null; if (ss) { const i = used[it] || 0; s = ss[i] || null; used[it] = i + 1; }
     rows.push({ it, rate: j.Rarity, q: j['Drop Quantity'], val: +j['Drop Value'] || 0, alt: !!j['Alt Rarity'], s, an: (j['Dropped from'] || '').split('#')[1] || '' });
   }
-  // pages with a table per version (normal / Catacombs / Wilderness Slayer Cave, Drop table 1 / 2): use the normal one
+  // one table per version (normal / Catacombs / Wilderness Slayer Cave, Drop table 1 / 2): normal first, the rest on toggle buttons
   const ans = [...new Set(rows.map(x => x.an))];
-  const an = ans.includes('') ? '' : (ans.find(a => !/wilderness|catacomb|chasm|superior|task|instance/i.test(a)) ?? ans[0]);
-  const keep = rows.filter(x => x.an === an);
+  const base = ans.includes('') ? '' : (ans.find(a => !/wilderness|catacomb|chasm|superior|task|instance/i.test(a)) ?? ans[0]);
+  const baseRows = rows.filter(x => x.an === base && !/^Blighted /.test(x.it));
+  const tabs = [{ n: base || 'Normal', d: dropTable(baseRows, pets) }];
+  ans.filter(a => a !== base).forEach(a => {
+    const ar = rows.filter(x => x.an === a);
+    // a short list (e.g. Catacombs: ancient shards, dark totem pieces) is extra drops on top of the normal table
+    tabs.push({ n: a || 'Normal', d: dropTable(ar.length < baseRows.length * 0.3 ? [...baseRows, ...ar.map(x => Object.assign({}, x, { ex: 1 }))] : ar, pets) });
+  });
+  return { tabs };
+}
+function dropTable(keep, pets){
   const by = {};
   for (const x of keep) {
     const ter = (x.s && /tertiary/i.test(x.s)) || (!x.s && /^Clue scroll/.test(x.it)), k = x.it + (ter ? '|t' : '|m'), p = prate(x.rate), b = by[k];
-    if (!b) by[k] = { n: x.it, r: x.rate, qs: [x.q], val: x.val, p, s: x.s, ter, alt: x.alt, cnt: 1 };
+    if (!b) by[k] = { n: x.it, r: x.rate, qs: [x.q], val: x.val, p, s: x.s, ter, alt: x.alt, ex: x.ex, cnt: 1 };
     else if (!ter) { b.p += p; b.cnt++; b.qs.push(x.q); if (!b.s) b.s = x.s; }
     else if (p > b.p) Object.assign(b, { r: x.rate, qs: [x.q], p });
   }
@@ -516,7 +527,7 @@ function summariseDrops(list, sec, pets){
   const ter = L.filter(x => x.ter && !isClue(x) && !isPet(x));
   // rare: the rarest-but-worth-it drops, boss uniques and tertiary uniques (e.g. Draconic visage) first by value
   const rareAll = [...rest.filter(x => !cs.has(x.n) && x.p > 0 && x.p <= 1 / 64), ...ter];
-  const top = rareAll.filter(x => (x.s || x.ter) && !(x.alt && !x.s)).sort((a, b) => (/unique|rare/i.test(b.s || '') - /unique|rare/i.test(a.s || '')) || b.val - a.val || b.p - a.p).slice(0, 4), ts = new Set(top);
+  const anyS = keep.some(x => x.s), top = rareAll.filter(x => (x.s || x.ter || x.ex || !anyS) && !(x.alt && x.s == null && anyS && !x.ex)).sort((a, b) => ((b.ex || 0) - (a.ex || 0)) || (/unique|rare/i.test(b.s || '') - /unique|rare/i.test(a.s || '')) || b.val - a.val || b.p - a.p).slice(0, 4), ts = new Set(top);
   const f = x => [x.n, x.r, x.q];
   return { a: main.filter(x => x.p >= 1).map(f), c: c.map(f), r: top.map(f), x: rareAll.filter(x => !ts.has(x)).sort((a, b) => b.p - a.p).map(f),
     pet: L.filter(isPet).map(f), cl: L.filter(x => x.ter && isClue(x)).map(x => [x.n.replace(/Clue scroll \((.*)\)/, '$1'), x.r]), n: L.length };
@@ -528,7 +539,7 @@ function monStats(v){
   const defs = [['Stab', st], ['Slash', sl], ['Crush', cr], ['Magic', mg], [rlab, isFinite(rmin) ? rmin : null]].filter(d => d[1] != null);
   const lo = Math.min(...defs.map(d => d[1]));
   const tags = [`Combat <b>${esc(v.cb ?? '?')}</b>`, `HP <b>${esc(v.hp ?? '?')}</b>`, v.mh ? `Max hit <b>${esc(v.mh)}</b>` : '', v.st ? esc(v.st) : '',
-    /^yes/i.test(v.ag || '') ? '<span class="bad">Aggressive</span>' : '', /^yes/i.test(v.ps || '') ? '<span class="bad">Poisonous</span>' : '', v.sl > 1 ? `<span class="req">Slayer ${esc(v.sl)}</span>` : ''].filter(Boolean);
+    /^yes/i.test(v.ag || '') ? '<span class="bad">Aggressive</span>' : '', /^yes/i.test(v.ps || '') ? '<span class="bad">Poisonous</span>' : ''].filter(Boolean);
   const weak = [];
   if (v.ew) weak.push(`<b>${esc(v.ew)} spells</b> (+${esc(v.ewp || 0)}% damage)`);
   if (defs.length && defs.some(d => d[1] !== lo)) weak.push('<b>' + defs.filter(d => d[1] === lo).map(d => esc(d[0])).join(' / ') + '</b> (lowest defence)');
@@ -551,6 +562,23 @@ function monDrops(d, title){
   return h + `<p class="more"><a href="${WIKI(title)}#Drops" target="_blank" rel="noopener">Full drop table on the wiki</a></p>`;
 }
 let monTok = 0;
+// gear a Slayer monster needs (OSRS Wiki, Slayer equipment page). A Slayer helmet covers the facemask, earmuffs, nose peg, spiny helmet and goggles.
+const SLAYER_GEAR = {
+  'Gargoyle': 'Rock hammer or rock thrownhammer to finish it off', 'Rockslug': 'Bag of salt to finish it off (one per slug)', 'Desert Lizard': 'Ice cooler to finish it off (one per lizard)',
+  'Zygomite': 'Fungicide spray to finish it off', 'Banshee': 'Earmuffs (or Slayer helmet)', 'Aberrant spectre': 'Nose peg (or Slayer helmet)', 'Dust devil': 'Facemask (or Slayer helmet)',
+  'Wall beast': 'Spiny helmet (or Slayer helmet)', 'Sourhog': 'Reinforced goggles (or Slayer helmet)', 'Cave horror': 'Witchwood icon', 'Basilisk': 'Mirror shield', 'Cockatrice': 'Mirror shield',
+  'Killerwatt': 'Insulated boots', 'Fever spider': 'Slayer gloves', 'Molanisk': 'Slayer bell to lure it out', 'Mogre': 'Fishing explosive to lure it out', 'Harpie Bug Swarm': 'Lit bug lantern',
+  'Turoth': 'Leaf-bladed weapon, broad arrows/bolts, or Magic Dart', 'Kurask': 'Leaf-bladed weapon, broad arrows/bolts, or Magic Dart',
+  'Warped Terrorbird': 'Crystal chime', 'Warped Tortoise': 'Crystal chime', 'Dire gryphon': 'Tortugan shield', 'Shellbane gryphon': 'Tortugan shield',
+  'Lizardman shaman': 'Shayzien armour blocks its poison',
+  'Wyrm': 'Boots of stone (or granite/brimstone boots) for the hot dungeon floor', 'Drake': 'Boots of stone (or granite/brimstone boots) for the hot dungeon floor',
+  'Hydra': 'Boots of stone (or granite/brimstone boots) for the hot dungeon floor', 'Alchemical Hydra': 'Boots of stone (or granite/brimstone boots) for the hot dungeon floor'
+};
+function monSlayer(d, v){
+  if (!d.slay && !(v.sl > 1)) return '';
+  const g = SLAYER_GEAR[d.title];
+  return `<div class="mslay"><b>Slayer${v.sl > 1 ? ' ' + esc(v.sl) : ''}</b>${d.slay ? ` · Task: ${esc(d.slay.cat)}${d.slay.by.length ? '<br><small>From: ' + d.slay.by.map(esc).join(', ') + '</small>' : ''}` : ''}${g ? `<br><span class="req">Needs: ${esc(g)}</span>` : ''}</div>`;
+}
 async function showMonster(p){
   const box = $('mon'); if (!box || !p) return;
   const tok = ++monTok;
@@ -561,12 +589,13 @@ async function showMonster(p){
   try { for (const n of names) { d = await fetchMonster(n); if (d) break; } } catch (e) { if (tok === monTok) box.innerHTML = '<p class="hint">Could not load stats from the wiki. Check your internet and try again.</p>'; return; }
   if (tok !== monTok || !$('mon')) return;
   if (!d) { box.innerHTML = ''; return; }
-  let vi = 0;
+  let vi = 0, ti = 0;
+  const tabs = d.drops.tabs;
   const draw = () => {
-    box.innerHTML = `<div class="mon">${d.v.length > 1 ? `<div class="mver">${d.v.map((v, i) => `<button data-mv="${i}"${i === vi ? ' class="on"' : ''}>${esc(!v.n || /^\d+$/.test(v.n) ? 'Lvl ' + v.cb : v.n)}</button>`).join('')}</div>` : ''}${monStats(d.v[vi])}<h4>Main drops</h4>${monDrops(d.drops, d.title)}</div>`;
+    box.innerHTML = `<div class="mon">${d.v.length > 1 ? `<div class="mver">${d.v.map((v, i) => `<button data-mv="${i}"${i === vi ? ' class="on"' : ''}>${esc(!v.n || /^\d+$/.test(v.n) ? 'Lvl ' + v.cb : v.n)}</button>`).join('')}</div>` : ''}${monStats(d.v[vi])}${monSlayer(d, d.v[vi])}<h4>Main drops</h4>${tabs.length > 1 ? `<div class="mver">${tabs.map((t, i) => `<button data-mt="${i}"${i === ti ? ' class="on"' : ''}>${esc(t.n)}</button>`).join('')}</div>` : ''}${monDrops(tabs[ti].d, d.title)}</div>`;
   };
   draw();
-  box.onclick = e => { const b = e.target.closest('[data-mv]'); if (b) { vi = +b.dataset.mv; draw(); } };
+  box.onclick = e => { const b = e.target.closest('[data-mv]'), t = e.target.closest('[data-mt]'); if (b) { vi = +b.dataset.mv; draw(); } if (t) { ti = +t.dataset.mt; draw(); } };
 }
 // tapping a drop opens that item's card
 $('mapInfo').addEventListener('click', e => {
