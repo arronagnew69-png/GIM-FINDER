@@ -45,6 +45,11 @@ ipcMain.handle('place', (e, p) => {
 });
 ipcMain.handle('show', () => { win.showInactive(); win.show(); win.focus(); });
 ipcMain.handle('ignore', (e, on, opts) => win.setIgnoreMouseEvents(!!on, on ? { forward: true } : undefined));
+// OSRS hiscores for the Slayer helper (the page can't read them itself: no CORS)
+ipcMain.handle('hiscore', async (e, name) => {
+  if (!/^[A-Za-z0-9 _-]{1,12}$/.test(String(name || ''))) return { error: 'name' };
+  try { const r = await net.fetch('https://secure.runescape.com/m=hiscore_oldschool/index_lite.json?player=' + encodeURIComponent(name), { cache: 'no-store' }); if (!r.ok) return { error: r.status }; return await r.json(); } catch (er) { return { error: 'net' }; }
+});
 ipcMain.handle('cursor', () => screen.getCursorScreenPoint());
 ipcMain.handle('displays', () => screen.getAllDisplays().map(d => ({ id: d.id, bounds: d.bounds, workArea: d.workArea, scaleFactor: d.scaleFactor })));
 ipcMain.handle('setIcon', (e, url) => { icon = nativeImage.createFromDataURL(url); win.setIcon(icon); if (tray) tray.setImage(icon.resize({ width: 16, height: 16 })); return { written: true }; });

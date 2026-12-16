@@ -21,3 +21,4 @@ A floating search bubble for Old School RuneScape Group Ironmen: find where to b
 The app checks this repository when it starts and every 30 minutes, downloads only what changed, and reloads itself. Tray menu → **Check for updates** checks right away.
 
 Dungeon entrances (content/entrances.json) come from the transport list of the RuneLite Shortest Path plugin (github.com/Skretzo/shortest-path, BSD 2-Clause licence).
+Slayer task lists are read live from the OSRS Wiki; player levels come from the official OSRS hiscores.

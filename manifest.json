@@ -1,11 +1,11 @@
 {
-"version": "2026.12.16.0945",
+"version": "2026.12.16.1030",
 "files": {
 "app/config.json": "5b172f59e44f9188dc13f872d15c63d11ff959e8f99a3c43c2a90867742633aa",
 "app/icon.ico": "3cd3b65585cc6a22859d76d6d939630e7d3ea2acbd35ff4926b0ad6c29a61f9f",
-"app/main.js": "06b1f0565ecdfa033678fffe60e25395c64e1a2c1f39e218b4812f495b552951",
+"app/main.js": "1710c8552922db2a54aed189ef1556412b340dd760f9c1bdf26b8074b32ded6c",
 "app/package.json": "9046ba84404f38fd67a07cb55f2afc84c185c05dfa63e754680ec7ef7998f569",
-"app/preload.js": "3a79936af69c20698540ddf11e9847aa5ffab3b311ba34e6f242dadbb621e973",
+"app/preload.js": "4dfadfafd208c8a959f33626c1fa58094155e459ee37a441ba3deedb9e1160d9",
 "content/icons0.webp": "f4fb62eddfc1cd3a38da2a31522199e9be6fa835009c877ac51c4b50d0a25840",
 "content/icons1.webp": "36a33dd25ec9761071a41a73f5919d72ead6b86dc6542c6c56266afc008e50ca",
 "content/icons2.webp": "024d4d4a58cb94a659d4b65ba6d191e6a9e40a59933f6f04269179c96743c8eb",
@@ -15,7 +15,7 @@
 "content/icons6.webp": "ce8fe22c29ac8fc25f63b68401fb47dd1cb97447b21a0cb07c95b88abb92619d",
 "content/icons7.webp": "e53c44680aca17c7521c8e3751d6da8d8506a9ad2531acf462caf002bd5b2c88",
 "content/icons8.webp": "7faf8618f4bdfc9ccc7b3f56f28442927e203851cc1907810f222f4887191d3b",
-"content/index.html": "3b34955ca492993b21c44923db7d6c04ac2ccaead0873cb601c051ebbcdf4605",
+"content/index.html": "77ca60efcb5e6868a3e8475634947948c239c50d7fcad75ce30bdb0666447e86",
 "content/items.json": "a6eacfad7021d5ed5d1c0988a4fa145b35446c753c373457a2305f73fb1b99b0",
 "content/map/0/0_0.webp": "50a2d571c5ac47bad5b726f4f1b7ab8726e50ae914a1a6db108a0452a5601630",
 "content/map/0/0_1.webp": "e037689a4f1f463ecf73210fc484864c2ee3c55f8d816934021efb650b8d177c",

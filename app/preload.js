@@ -8,6 +8,7 @@ const granted = { overlay: 'granted', shortcuts: 'granted', 'menu-bar': 'granted
 const OPTS = { frame: false, dragHeight: 0, transparent: true, alwaysOnTop: true, hasShadow: false };
 const desktop = {
   standalone: true,
+  hiscore: (n) => call('hiscore', n),
   install: { state: async () => 'installed' },
   permissions: { state: async (n) => n ? granted[n] : { ...granted }, request: async () => ({ ...granted }), manage: async () => {} },
   window: {

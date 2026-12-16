@@ -64,7 +64,7 @@ body.float.standalone:not(.small) #grip{display:block}
 .so small,.so li{color:var(--mute);font-size:13px}
 .so ul{margin:4px 0 0;padding-left:18px}
 .so b{color:var(--ink)}
-.wild{color:var(--red);font-weight:700}
+.wild{color:var(--red);font-weight:700}#slay select,#slQ{width:100%;margin:4px 0 6px;padding:6px;background:var(--bg);color:inherit;border:1px solid var(--edge);border-radius:6px;font:inherit}#slL{max-height:220px;overflow-y:auto}#slL button.on{outline:2px solid var(--gold)}
 .so a,.more a{color:var(--gold)}
 .more{color:var(--mute);font-size:13px;margin-top:6px}
 .setup{padding:14px}
@@ -212,6 +212,7 @@ function render(){
     $('body').innerHTML = `<div class="card"><button class="back" id="back">← Back to results</button><h3>${icon(sel)}${esc(sel.n)}</h3>${sel.src.map(s => `<div class="so">${src(s)}</div>`).join('')}<p class="more">${sel.more ? sel.more + ' more sources on the wiki. ' : ''}<a href="${WIKI(sel.sail ? sel.src[0].link : sel.n)}" target="_blank" rel="noopener">Wiki page</a></p></div>`;
     return;
   }
+  if (!q && render.browse === 'slayer') { render.list = []; $('body').innerHTML = slayerTab(); slInit(); return; }
   if (!q && render.browse === 'dungeons') { render.list = []; $('body').innerHTML = dungeonsTab(); return; }
   if (!q && render.browse === 'sailing') {
     const groups = {}; IT.forEach((it, i) => { if (it.sail) (groups[it.c] = groups[it.c] || []).push(i); });
@@ -222,7 +223,7 @@ function render(){
     }
     $('body').innerHTML = h + '</div>'; return;
   }
-  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p><div class="res"><button id="browseSail"><span>⚓ Sailing: all boat parts and their recipes</span></button><button id="browseDung"><span>💀 Slayer dungeons: Catacombs and Wilderness Slayer Cave</span></button></div>'; render.list = []; render.places = []; return; }
+  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p><div class="res"><button id="browseSail"><span>⚓ Sailing: all boat parts and their recipes</span></button><button id="browseDung"><span>💀 Slayer dungeons: Catacombs and Wilderness Slayer Cave</span></button><button id="browseSlay"><span>🎯 Slayer task helper: where to go, what to bring, do it or skip it</span></button></div>'; render.list = []; render.places = []; return; }
   const a = IT.filter(i => i.lc.startsWith(q)), b = IT.filter(i => !i.lc.startsWith(q) && i.lc.includes(q));
   const list = [...a.sort((x, y) => (y.u || 0) - (x.u || 0)), ...b.sort((x, y) => (y.u || 0) - (x.u || 0))].slice(0, 25);
   let places = [];
@@ -248,6 +249,7 @@ $('body').addEventListener('click', e => {
   const r = e.target.closest('[data-k]'); if (r) { sel = render.list[+r.dataset.k]; render(); $('body').scrollTop = 0; return; }
   const mt = e.target.closest('[data-item]'); if (mt) { e.preventDefault(); (render.stack = render.stack || []).push(sel); sel = IT[+mt.dataset.item]; render(); $('body').scrollTop = 0; return; }
   if (e.target.closest('#browseSail')) { render.browse = 'sailing'; render(); return; }
+  if (e.target.closest('#browseSlay')) { render.browse = 'slayer'; render(); $('body').scrollTop = 0; return; }
   if (e.target.closest('#browseDung')) { render.browse = 'dungeons'; render(); $('body').scrollTop = 0; return; }
   if (e.target.closest('#unbrowse')) { render.browse = null; render(); return; }
   if (e.target.closest('#back')) { if (render.stack && render.stack.length) { sel = render.stack.pop(); render(); return; } sel = null; render(); $('q').focus(); }
@@ -446,7 +448,8 @@ function loadEntr(){ if (!loadEntr.p) loadEntr.p = fetch('entrances.json').then(
 const DNAME_FIX = { Edgeville: 'Edgeville Dungeon', Taverley: 'Taverley Dungeon', Entrana: 'Entrana Dungeon', Yanille: 'Yanille Agility Dungeon', 'Slayer Cave': 'Fremennik Slayer Dungeon', 'Wilderness': 'Wilderness dungeon', 'Iorwerth Dungeon entrance': 'Iorwerth Dungeon', 'Neypotzli entrance': 'Neypotzli' };
 // [name, x1, y1, x2, y2, fixed way in] for dungeons the automatic match gets wrong
 const DBOX = [['Catacombs of Kourend', 1580, 9980, 1770, 10120], ['Wilderness Slayer Cave', 3320, 10020, 3480, 10180],
-  ['Asgarnian Ice Dungeon', 2980, 9530, 3075, 9600, { x: 3008, y: 3150, act: 'Climb-down Trapdoor (Port Sarim)' }]];
+  ['Asgarnian Ice Dungeon', 2980, 9530, 3075, 9600, { x: 3008, y: 3150, act: 'Climb-down Trapdoor (Port Sarim)' }],
+  ['Fremennik Slayer Dungeon', 2680, 9950, 2820, 10060, { x: 2796, y: 3616, act: 'Enter Cave Entrance (south of Rellekka)' }]];
 const tidy = n => n && n.replace(/\s+(entrances?|mine)$/i, '');
 const GENERIC = /^(edgeville|varrock|taverley|lumbridge|falador|entrances|inside|surface entrance|underground tunnels|shortcut|basement|burthorpe|yanille|port sarim|karamja|east ardougne|west ardougne|darkmeyer|slepe|shayzien|nardah|sophanem|hemenster|entrana|jatizso|weiss|miscellania|fossil island|mort myre|digsite|meyerditch|the hollows|middle passage|northern passage|upper passage)$/i;
 // real (game) coords of an underground spot → the cheapest way out to the surface: walk (straight-line tiles) to a
@@ -698,6 +701,250 @@ async function showMonster(p){
   draw();
   box.onclick = e => { const b = e.target.closest('[data-mv]'), t = e.target.closest('[data-mt]'); if (b) { vi = +b.dataset.mv; draw(); } if (t) { ti = +t.dataset.mt; draw(); } };
 }
+// ---- Slayer task helper: pick a master and task, see where to go, what to bring, and whether it's worth doing for an ironman ----
+// Task lists come live from the OSRS Wiki (master pages); verdicts below are rated by ironman account value, not XP.
+const SL_PLAYERS = ['TarBarron', 'FeDrewBurns'];
+// [name shown, wiki page, combat needed, other need, points per task, block cost] (OSRS Wiki, Slayer master page, Dec 2026)
+const MASTERS = [['Turael', 'Turael', 0, '', 0, 40], ['Spria', 'Spria', 0, 'A Porcine of Interest', 0, 40], ['Mazchna', 'Mazchna', 20, 'Priest in Peril', 6, 50], ['Vannaka', 'Vannaka', 40, '', 8, 60],
+  ['Chaeldar', 'Chaeldar', 70, 'Lost City', 10, 70], ['Konar', 'Konar quo Maten', 75, '', 18, 80], ['Nieve / Steve', 'Nieve', 85, '', 12, 90], ['Duradel', 'Duradel', 100, 'Slayer 50, Shilo Village', 15, 100],
+  ['Mortimer', 'Mortimer', 100, 'Slayer 70', 0, 120], ['Krystilia', 'Krystilia', 0, 'Wilderness only', 25, 100]];
+const slNorm = t => String(t).replace(/_/g, ' ').replace(/\s*\(.*\)$/, '').replace(/#.*/, '').replace(/ slayer task$/i, '').toLowerCase().trim()
+  .replace(/^zombies$/, 'zombie').replace(/ies$/, 'y').replace(/ves$/, 'f').replace(/([^s])s$/, '$1').replace(/^mutated zygomite$/, 'zygomite').replace(/^dog \(disambiguation\)$/, 'dog');
+// verdict per task: [d=Do / s=Skip / b=Block, one-line reason, why bother (comma list), main monster's wiki page]
+// Drops checked against the wiki's drop tables (16 Dec 2026).
+const SLAY = {
+  'aberrant spectre': ['d', 'Lots of grimy herbs, ranarr included', 'Grimy herbs for Herblore', 'Aberrant spectre'],
+  'abyssal demon': ['d', 'Abyssal whip is a big upgrade, and Catacombs bones restore Prayer', 'Abyssal whip, Abyssal Sire on task', 'Abyssal demon'],
+  'ankou': ['s', 'Mostly XP, few useful drops', 'Some death and blood runes', 'Ankou'],
+  'aquanite': ['s', 'New Sailing task; mostly XP', '', 'Aquanite'],
+  'araxyte': ['d', 'Lets you fight Araxxor on task', 'Araxxor on task', 'Araxyte'],
+  'aviansie': ['s', 'Good adamantite bars, but needs ranged and God Wars kill count', 'Adamantite bars, herbs', 'Aviansie'],
+  'bandit': ['s', 'Low value', '', 'Bandit'],
+  'banshee': ['d', 'Quick, and drops herbs (ranarr too)', 'Grimy herbs', 'Banshee'],
+  'basilisk': ['s', 'Needs a mirror shield; few useful drops', 'Some runes and herbs', 'Basilisk'],
+  'bat': ['d', 'Quick early task', '', 'Giant bat'],
+  'bear': ['d', 'Quick early task', 'Bear fur', 'Grizzly bear'],
+  'bird': ['d', 'Quick; chickens give feathers and bones', 'Feathers, bones', 'Chicken'],
+  'black demon': ['s', 'Slow; runite bars and herbs are nice but rare', 'Runite bars, herbs; Demonic gorillas (zenyte) later', 'Black demon'],
+  'black dragon': ['d', 'Dragon bones and black dragonhide you can\'t buy', 'Dragon bones, black dragonhide', 'Black dragon'],
+  'black knight': ['s', 'Low value', '', 'Black Knight'],
+  'bloodveld': ['d', 'Fast, safe, and drops herbs; bones restore Prayer in the Catacombs', 'Grimy herbs, bones', 'Bloodveld'],
+  'blue dragon': ['d', 'Dragon bones and blue dragonhide; unlocks Vorkath tasks later', 'Dragon bones, blue dragonhide', 'Blue dragon'],
+  'boss': ['s', 'Only worth it if you already kill a boss', '', ''],
+  'brine rat': ['s', 'Low value besides a cosmetic sabre', 'Brine sabre', 'Brine rat'],
+  'catablepon': ['s', 'Low value', '', 'Catablepon'],
+  'cave bug': ['d', 'Quick early task', '', 'Cave bug'],
+  'cave crawler': ['d', 'Quick, and drops herbs', 'Grimy herbs', 'Cave crawler'],
+  'cave horror': ['d', 'Black mask is the base of the Slayer helmet', 'Black mask', 'Cave horror'],
+  'cave kraken': ['d', 'Uncharged trident is a big Magic upgrade; Kraken boss on task', 'Uncharged trident, herbs', 'Cave kraken'],
+  'cave slime': ['d', 'Quick early task', '', 'Cave slime'],
+  'chaos druid': ['d', 'Lots of herbs for an ironman', 'Grimy herbs', 'Chaos druid'],
+  'cockatrice': ['d', 'Quick, and drops herbs; needs a mirror shield', 'Grimy herbs', 'Cockatrice'],
+  'cow': ['d', 'Quick; cowhides for Crafting', 'Cowhide', 'Cow'],
+  'crab': ['d', 'Easy and safe', '', 'Sand Crab'],
+  'crawling hand': ['d', 'Quick early task', '', 'Crawling Hand'],
+  'crocodile': ['s', 'Hot desert, slow, herbs only', 'Herbs', 'Crocodile'],
+  'custodian stalker': ['s', 'Mostly XP', '', 'Custodian stalker'],
+  'dagannoth': ['d', 'Herb seeds (snapdragon, torstol), and Dagannoth Kings on task', 'Herb seeds, Dagannoth Kings rings', 'Dagannoth'],
+  'dark beast': ['s', 'Slow and tanky; dark bow is rare', 'Dark bow', 'Dark beast'],
+  'dark warrior': ['s', 'Low value', '', 'Dark warrior'],
+  'dog': ['d', 'Quick early task', '', 'Jackal'],
+  'drake': ['s', 'Good herb seeds, but slow and needs boots of stone', 'Herb seeds, Drake\'s claw', 'Drake'],
+  'dust devil': ['d', 'Fast in the Catacombs with runes and alchables', 'Chaos runes, dust battlestaff', 'Dust devil'],
+  'dwarf': ['d', 'Quick early task', '', 'Dwarf'],
+  'earth warrior': ['s', 'Edgeville Dungeon Wilderness; low value', 'Herbs', 'Earth warrior'],
+  'elf': ['s', 'Herb seeds, but needs Regicide and is slow', 'Herb seeds', 'Elf warrior'],
+  'ent': ['s', 'Wilderness; logs only', '', 'Ent'],
+  'fever spider': ['b', 'Slow, needs Slayer gloves, nothing you need', '', 'Fever spider'],
+  'fire giant': ['d', 'Rune scimitars and other alchables', 'Rune scimitar', 'Fire giant'],
+  'flesh crawler': ['d', 'Quick early task', '', 'Flesh Crawler'],
+  'fossil island wyvern': ['s', 'Slow and needs a special shield', '', 'Spitting Wyvern'],
+  'frost dragon': ['s', 'New task; check its drops first', '', 'Frost dragon'],
+  'gargoyle': ['d', 'Granite maul and lots of alchables', 'Granite maul, rune drops', 'Gargoyle'],
+  'ghost': ['d', 'Quick early task', '', 'Ghost'],
+  'ghoul': ['s', 'Low value', '', 'Ghoul'],
+  'goblin': ['d', 'Quick early task', '', 'Goblin'],
+  'greater demon': ['s', 'Slow; rune armour drops only', 'Rune full helm', 'Greater demon'],
+  'green dragon': ['s', 'Wilderness only; green hide and bones', 'Dragon bones, green dragonhide', 'Green dragon'],
+  'gryphon': ['s', 'New task; needs a Tortugan shield', '', 'Gryphon'],
+  'harpie bug swarm': ['b', 'Needs a lit bug lantern, slow, nothing you need', '', 'Harpie Bug Swarm'],
+  'hellhound': ['s', 'No useful drops until you can fight Cerberus (91 Slayer)', 'Cerberus on task later', 'Hellhound'],
+  'hill giant': ['d', 'Big bones for Prayer, and giant keys for Obor', 'Big bones, Giant key', 'Hill Giant'],
+  'hobgoblin': ['d', 'Limpwurt roots for strength potions', 'Limpwurt root', 'Hobgoblin'],
+  'hydra': ['d', 'Hydra parts for the brimstone ring; Alchemical Hydra on task', "Hydra's eye, fang and heart", 'Hydra'],
+  'ice giant': ['s', 'Some seeds and runes; mostly XP', 'Seeds, runes', 'Ice giant'],
+  'ice warrior': ['s', 'Low value', '', 'Ice warrior'],
+  'icefiend': ['d', 'Quick early task', '', 'Icefiend'],
+  'infernal mage': ['s', 'Low value', '', 'Infernal Mage'],
+  'jelly': ['s', 'Alchables only', '', 'Jelly'],
+  'jungle horror': ['s', 'Low value', '', 'Jungle horror'],
+  'kalphite': ['s', 'Soldiers drop herbs, but it\'s mostly XP', 'Herbs', 'Kalphite Soldier'],
+  'killerwatt': ['s', 'Needs insulated boots; herbs only', 'Herbs', 'Killerwatt'],
+  'kurask': ['d', 'Leaf-bladed battleaxe is a great Slayer weapon', 'Leaf-bladed battleaxe', 'Kurask'],
+  'lava dragon': ['s', 'Deep Wilderness', '', 'Lava dragon'],
+  'lesser demon': ['s', 'Low value', 'Rune med helm', 'Lesser demon'],
+  'lesser nagua': ['s', 'Mostly XP', '', 'Lesser Nagua'],
+  'lizard': ['s', 'Needs ice coolers and desert heat protection; slow', '', 'Desert Lizard'],
+  'lizardmen': ['d', 'Herb seeds (ranarr too), and shamans drop the dragon warhammer', 'Herb seeds, Dragon warhammer', 'Lizardman shaman'],
+  'magic axe': ['s', 'Deep Wilderness, needs a lockpick', '', 'Magic axe'],
+  'mammoth': ['s', 'Wilderness; low value', '', 'Mammoth'],
+  'metal dragon': ['d', 'Noted bars you\'d otherwise smelt yourself', 'Iron, steel or mithril bars', 'Iron dragon'],
+  'minotaur': ['d', 'Quick early task', '', 'Minotaur'],
+  'mogre': ['s', 'Needs fishing explosives; low value', '', 'Mogre'],
+  'molanisk': ['s', 'Needs a Slayer bell; low value', '', 'Molanisk'],
+  'monkey': ['d', 'Quick early task', '', 'Monkey'],
+  'moss giant': ['d', 'Nature runes, and mossy keys for Bryophyta', 'Nature runes, Mossy key', 'Moss giant'],
+  'nechryael': ['d', 'Death runes, rune boots and herbs; good burst task', 'Death runes, Rune boots', 'Nechryael'],
+  'ogre': ['s', 'Low value', '', 'Ogre'],
+  'otherworldly being': ['s', 'Zanaris only; low value', '', 'Otherworldly being'],
+  'pirate': ['s', 'Deep Wilderness', '', 'Pirate'],
+  'pyrefiend': ['d', 'Quick mid-level task', '', 'Pyrefiend'],
+  'rat': ['d', 'Quick early task', '', 'Giant rat'],
+  'red dragon': ['d', 'Dragon bones and red dragonhide', 'Dragon bones, red dragonhide', 'Red dragon'],
+  'revenant': ['s', 'PvP hotspot; you can lose what you carry', '', 'Revenant imp'],
+  'rockslug': ['s', 'Needs a bag of salt per kill; low value', '', 'Rockslug'],
+  'rogue': ['s', 'Deep Wilderness', '', 'Rogue'],
+  'scabarite': ['s', 'Mostly XP', '', 'Scabarite'],
+  'scorpion': ['d', 'Quick early task', '', 'Scorpion'],
+  'sea snake': ['b', 'Slow, needs a special trip, nothing you need', '', 'Sea Snake Young'],
+  'shade': ['s', 'Shade remains need fire to burn; low value', '', 'Loar Shade'],
+  'shadow warrior': ['s', 'Low value', '', 'Shadow warrior'],
+  'skeletal wyvern': ['s', 'Needs an elemental or dragonfire shield; slow', 'Draconic visage', 'Skeletal Wyvern'],
+  'skeleton': ['d', 'Quick early task', '', 'Skeleton'],
+  'smoke devil': ['d', 'Occult necklace is a big Magic upgrade (Thermy on task)', 'Occult necklace', 'Smoke devil'],
+  'sourhog': ['d', 'Quick early task', '', 'Sourhog'],
+  'spider': ['d', 'Quick early task', '', 'Giant spider'],
+  'spiritual creature': ['b', 'God Wars kill count, slow, nothing you need', '', 'Spiritual mage'],
+  'suqah': ['s', 'Lunar Isle only; low value', '', 'Suqah'],
+  'terror dog': ['b', 'Slow, quest-locked area, nothing you need', '', 'Terror dog'],
+  'troll': ['d', 'Herb seeds, ranarr included', 'Herb seeds', 'Mountain troll'],
+  'turoth': ['s', 'Needs a leaf-bladed weapon; low value', 'Leaf-bladed sword', 'Turoth'],
+  'tzhaar': ['d', 'Lets you do the Fight Caves on task (fire cape, pet chance)', 'Fire cape', 'TzHaar-Ket'],
+  'vampyre': ['s', 'Needs silver or blisterwood; low value', '', 'Vampyre Juvinate'],
+  'venator': ['s', 'Mostly XP', '', 'Venator'],
+  'wall beast': ['s', 'Needs a spiny helmet; low value', '', 'Wall beast'],
+  'warped creature': ['s', 'Needs a crystal chime; mostly XP', '', 'Warped Jelly'],
+  'waterfiend': ['s', 'Mist battlestaff is rare; slow', 'Mist battlestaff', 'Waterfiend'],
+  'werewolf': ['s', 'Low value', '', 'Werewolf'],
+  'wilderness boss': ['s', 'Wilderness bosses; PvP risk', '', ''],
+  'wolf': ['d', 'Quick early task', '', 'White wolf'],
+  'wyrm': ['d', 'Herb seeds and dragon items to alch', 'Herb seeds, Dragon shortsword', 'Wyrm'],
+  'zombie': ['d', 'Quick early task', '', 'Zombie'],
+  'zygomite': ['s', 'Needs fungicide spray; slow', '', 'Mutated Zygomite']
+};
+const SLV = { d: ['Do', 'var(--green)'], s: ['Skip', 'var(--gold)'], b: ['Block', 'var(--red)'] };
+const slGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const slSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+// player levels from the OSRS hiscores (read by the desktop app; the website can't reach them)
+async function slLevels(name){
+  const c = slGet('hs:' + name.toLowerCase()); if (c && Date.now() - c.t < 36e5) return c.l;
+  if (!D?.hiscore) throw new Error('app');
+  const j = await D.hiscore(name); if (!j || !j.skills) throw new Error(j && j.error === 404 ? 'none' : 'net');
+  const l = {}; j.skills.forEach(s => { l[s.name] = Math.max(1, s.level); });
+  l.Hitpoints = Math.max(10, l.Hitpoints || 10);
+  const base = .25 * (l.Defence + l.Hitpoints + Math.floor(l.Prayer / 2));
+  l.Combat = Math.floor(base + Math.max(.325 * (l.Attack + l.Strength), .325 * Math.floor(1.5 * l.Ranged), .325 * Math.floor(1.5 * l.Magic)));
+  slSet('hs:' + name.toLowerCase(), { t: Date.now(), l }); return l;
+}
+// a master's task table, parsed from the wiki page (cached a week)
+async function slTasks(page){
+  const k = 'slm:' + page, c = slGet(k); if (c && Date.now() - c.t < MON_TTL) return c.r;
+  const get = t => fetch(WAPI + 'action=query&formatversion=2&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=' + encodeURIComponent(t)).then(r => r.json()).then(j => { const p = j.query.pages[0]; return p.revisions ? p.revisions[0].slots.main.content : ''; });
+  let w = await get(page + '/Slayer assignments'); if (!w) w = await get(page);
+  const clean = s => s.replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '').replace(/^\s*(data-sort-value="[^"]*"|style="[^"]*"|rowspan="\d+")\s*\|/, '').replace(/\{\{SCP\|([^|}]+)\|(\d+)[^}]*\}\}/g, '$1 $2').replace(/\[\[File:[^\]]*\]\]/g, '').replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/''/g, '').replace(/\{\{[^}]*\}\}/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const at = w.search(/\n!\s*Monster/i); if (at < 0) throw new Error('table');
+  const s = w.lastIndexOf('{|', at), t = w.slice(s, w.indexOf('\n|}', at));
+  const parts = t.split(/\n\|-/);
+  const hdr = parts.slice(0, 2).join('\n').split('\n').filter(l => l.startsWith('!')).map(h => clean(h.replace(/^!\s*(class="[^"]*"\s*\|)?\|?/, '')).toLowerCase());
+  const col = re => hdr.findIndex(h => re.test(h));
+  const ci = { amt: col(/^amount/), ext: col(/^extended/), req: col(/unlock|requirement/), alt: col(/^alternative/), w: col(/weight/), loc: col(/location/), wl: col(/wilderness/) };
+  const r = parts.slice(1).map(x => x.split(/\n\|/).slice(1).map(c => c.trim())).filter(x => x.length >= 4 && !/^\d+$/.test(clean(x[0]))).map(x => {
+    const lk = x[0].match(/\[\[([^|\]]+)(?:\|([^\]]+))?/), o = { t: lk ? (lk[2] || lk[1].replace(/^Slayer task\//, '')).replace(/_/g, ' ') : clean(x[0]) };
+    o.k = slNorm(lk ? lk[1].replace(/^Slayer task\//, '') : o.t);
+    for (const [n, i] of Object.entries(ci)) if (i > 0 && x[i] != null) { if (n === 'w') { const m = x[i].match(/weight\|(\d+)/) || x[i].match(/(\d+)/); o.w = m ? +m[1] : 0; } else o[n] = clean(x[i].replace(/\n\*/g, ', ').replace(/^\*/, '')).replace(/^[*,\s]+/, '').replace(/\s*\*\s*/g, ', ').replace(/\s*\((?:[^()]*\bof\s*)?\)/g, ''); }
+    return o;
+  });
+  slSet(k, { t: Date.now(), r }); return r;
+}
+const MELEE_T = [[60, 'dragon'], [40, 'rune'], [30, 'adamant'], [20, 'mithril'], [10, 'black'], [5, 'steel'], [1, 'iron']];
+const tierFor = lv => (MELEE_T.find(t => lv >= t[0]) || MELEE_T[6])[1];
+function slayerTab(){
+  const pl = slGet('sl-player', SL_PLAYERS[0]), mi = slGet('sl-master', 0), m = MASTERS[mi] || MASTERS[0];
+  let h = `<div class="card" id="slay"><button class="back" id="unbrowse">← Back</button><h3>Slayer task helper</h3><p class="hint">Pick your master and task. Rated for an ironman's account (supplies, unlocks, points), not XP.</p>`;
+  h += `<div class="mver">${SL_PLAYERS.map(p => `<button data-slp="${esc(p)}"${p === pl ? ' class="on"' : ''}>${esc(p)}</button>`).join('')}</div><p id="slLv" class="hint">Reading hiscores…</p>`;
+  h += `<label class="hint">Master <select id="slM">${MASTERS.map((x, i) => `<option value="${i}"${i === mi ? ' selected' : ''}>${esc(x[0])}${x[2] ? ' (combat ' + x[2] + ')' : ''}</option>`).join('')}</select></label>`;
+  h += `<p class="hint" id="slMi">${m[3] ? 'Needs ' + esc(m[3]) + '. ' : ''}${m[4]} points a task. Block costs ${m[5]} points, skip costs 30.</p>`;
+  h += `<div id="slT"><p class="hint">Loading ${esc(m[0])}'s tasks from the wiki…</p></div><div id="slC"></div></div>`;
+  return h;
+}
+async function slInit(){
+  if (!$('slay')) return;
+  const pl = slGet('sl-player', SL_PLAYERS[0]), mi = slGet('sl-master', 0), m = MASTERS[mi] || MASTERS[0];
+  slLevels(pl).then(l => { slInit.l = l; if ($('slLv')) $('slLv').innerHTML = `<b>${esc(pl)}</b>: combat ${l.Combat} · Slayer ${l.Slayer} · Attack ${l.Attack} · Strength ${l.Strength} · Defence ${l.Defence} · Ranged ${l.Ranged} · Magic ${l.Magic} · Prayer ${l.Prayer}${m[2] > l.Combat ? `<br><span class="req">${esc(m[0])} needs combat ${m[2]}; you're ${l.Combat}.</span>` : ''}`; slTags(); if (slInit.cur != null) slCard(slInit.cur); })
+    .catch(e => { slInit.l = null; if ($('slLv')) $('slLv').textContent = e.message === 'app' ? 'Levels come from the hiscores, which only the desktop app can read.' : e.message === 'none' ? `${pl} isn't on the hiscores.` : 'Could not reach the hiscores. Try again later.'; });
+  try {
+    const r = await slTasks(m[1]); if (!$('slT')) return;
+    slInit.r = r; const tw = r.reduce((s, x) => s + (x.w || 0), 0); slInit.tw = tw;
+    $('slT').innerHTML = `<input id="slQ" type="search" placeholder="Type or pick your task" autocomplete="off"><div class="res" id="slL">${r.map((x, i) => `<button data-slt="${i}"><span>${esc(x.t)}</span><small></small></button>`).join('')}</div>`; slTags();
+    $('slQ').oninput = () => { const q = $('slQ').value.trim().toLowerCase(); document.querySelectorAll('#slL [data-slt]').forEach(b => { b.style.display = !q || r[+b.dataset.slt].t.toLowerCase().includes(q) ? '' : 'none'; }); };
+  } catch (e) { if ($('slT')) $('slT').innerHTML = '<p class="hint">Could not load the task list from the wiki. Check your internet and try again.</p>'; }
+}
+// list labels: the task's verdict, or Locked when the player's Slayer level is too low for it
+function slTags(){
+  const r = slInit.r, l = slInit.l; if (!r || !$('slL')) return;
+  document.querySelectorAll('#slL [data-slt]').forEach(b => { const x = r[+b.dataset.slt], req = +((x.req || '').match(/Slayer (\d+)/) || [])[1] || 0, sm = b.querySelector('small');
+    if (l && req > l.Slayer) { sm.textContent = 'Locked (Slayer ' + req + ')'; sm.style.color = 'var(--mute)'; } else { const v = SLV[(SLAY[x.k] || ['s'])[0]]; sm.textContent = v[0]; sm.style.color = v[1]; } });
+}
+async function slCard(i){
+  const x = slInit.r[i], box = $('slC'); if (!x || !box) return; slInit.cur = i;
+  const m = MASTERS[slGet('sl-master', 0)] || MASTERS[0], l = slInit.l, cv = SLAY[x.k] || ['s', 'Not rated yet', '', ''];
+  const mon = cv[3] || x.t.replace(/s$/, '');
+  try { await loadPL(); } catch (e) {}
+  const p = PL ? findPlace([mon, x.t]) : null;
+  let d = null; try { d = mon ? await fetchMonster(mon) : null; } catch (e) {}
+  if (slInit.cur !== i || !$('slC')) return;
+  const v0 = d && d.v[0];
+  // verdict, adjusted for the player's levels
+  let vd = cv[0], why = cv[1];
+  const slreq = +((x.req || '').match(/Slayer (\d+)/) || [])[1] || 0;
+  if (l && slreq > l.Slayer) { vd = 's'; why = `Needs Slayer ${slreq}; you're ${l.Slayer}. You won't be given it yet.`; }
+  else if (l && vd === 'd' && v0 && +v0.cb > l.Combat + 30) { vd = 's'; why = `${cv[1]}. But it's combat ${v0.cb} and you're ${l.Combat}: come back later.`; }
+  const wild = m[1] === 'Krystilia' || /wilderness/i.test(x.loc || '');
+  let h = `<div class="so"><h4 style="margin:0">${esc(x.t)} <small>${esc(x.amt || '')}${x.w && slInit.tw ? ' · ' + Math.round(x.w / slInit.tw * 1000) / 10 + '% chance' : ''}</small></h4>`;
+  h += `<p style="margin:4px 0"><b style="background:${SLV[vd][1]};color:#1b1611;border-radius:4px;padding:1px 8px">${SLV[vd][0]}</b> ${esc(why)}</p>`;
+  if (vd === 'b') h += `<p class="hint">Blocking costs ${m[5]} points and stops it coming back. No points? Skip for 30, or take a task from Turael or Spria (free, but it resets your streak).</p>`;
+  else if (vd === 's') h += `<p class="hint">Skip for 30 points, or take a task from Turael or Spria (free, but it resets your streak). Or just do it if you're nearly done.</p>`;
+  // where
+  h += `<h5>Where</h5>`;
+  if (x.loc) h += `<p>${wild ? '<span class="wild">Wilderness: you can be attacked.</span> ' : ''}${m[1] === 'Konar quo Maten' ? 'Konar picks one of: ' : m[1] === 'Turael' ? 'Wiki tip: ' : ''}${esc(x.loc)}${x.wl ? ` <small>(Wilderness level ${esc(x.wl)})</small>` : ''}</p>`;
+  if (p && p.p.length && !p.o) {
+    let pts = p.p.slice(); pts = await toEntrances(pts);
+    const gr = []; pts.forEach(q => { const wl = !q[2] && q[0] >= 2944 && q[0] <= 3392 && q[1] >= 3520 && q[1] <= 3970; const n = q.dn || (wl ? 'Wilderness near ' : '') + ((nearestTown(q[0], q[1]) || {}).n || ''); let g = gr.find(g => g.n === n); if (!g) gr.push(g = { n, q, c: 0, wl }); g.c += q.n || 1; });
+    gr.sort((a, b) => fromHere(a.q[0], a.q[1]) - fromHere(b.q[0], b.q[1]));
+    if (slInit.cur !== i) return;
+    h += `<ol>${gr.slice(0, 4).map(g => `<li>${g.q.dn ? 'Inside ' : g.wl ? 'In the ' : 'Near '}<b>${esc(g.n)}</b> <small>(${g.c} spawn${g.c > 1 ? 's' : ''})</small>${g.wl ? ' <span class="wild">PvP risk</span>' : ''}</li>`).join('')}</ol><button class="mapbtn" data-m="${esc(p.n)}" data-l="${esc(p.n)}">Map with pins</button>${gr.length > 4 ? ` <small>${gr.length - 4} more places on the map</small>` : ''}`;
+  } else if (!x.loc) h += '<p class="hint">No spots on the map for this one.</p>';
+  if (x.alt && !/^none$/i.test(x.alt)) h += `<p class="hint">Also counts: ${esc(x.alt)}</p>`;
+  // bring
+  h += `<h5>Bring</h5><ul>`;
+  const gear = SLAYER_GEAR[d ? d.title : mon]; if (gear) h += `<li class="req">Must have: ${esc(gear)}</li>`;
+  if (x.req && /Slayer|Defence|completion/i.test(x.req)) h += `<li><small>Needs: ${esc(x.req)}</small></li>`;
+  if (l) {
+    h += `<li>Melee: your best weapon up to ${tierFor(l.Attack)} (Attack ${l.Attack}) and armour up to ${tierFor(l.Defence)} (Defence ${l.Defence}).${l.Attack >= 60 ? ' Dragon weapons need their quests.' : ''}</li>`;
+    if (v0 && v0.ew) h += `<li>Weak to <b>${esc(v0.ew)}</b>${v0.ewp ? ' (' + esc(v0.ewp) + '%)' : ''}: use that if you can.</li>`;
+    if (v0 && v0.st && l.Prayer >= 37) { const st = String(v0.st).toLowerCase(); const pr = /magic/.test(st) ? ['Protect from Magic', 37] : /ranged/.test(st) ? ['Protect from Missiles', 40] : ['Protect from Melee', 43]; h += `<li>${l.Prayer >= pr[1] ? 'Pray ' + pr[0] : pr[0] + ' needs Prayer ' + pr[1]}.</li>`; }
+    if (v0 && v0.mh) h += `<li>Food: it hits up to ${esc(v0.mh)}; bring enough to heal that a few times over.</li>`;
+  } else h += '<li class="hint">Levels unknown, so no setup tips.</li>';
+  h += '</ul>';
+  // why bother
+  h += `<h5>Why bother</h5><p>${cv[2] ? esc(cv[2]) : 'Nothing special for your account: it\'s mostly XP and points.'}</p>${p ? `<button class="mapbtn" data-m="${esc(p.n)}" data-l="${esc(p.n)}">Stats and drops</button>` : mon ? `<a href="${WIKI(d ? d.title : mon)}" target="_blank" rel="noopener" style="color:var(--gold)">Stats and drops on the wiki</a>` : ''}</div>`;
+  box.innerHTML = h; box.scrollIntoView({ block: 'nearest' });
+}
+$('body').addEventListener('click', e => {
+  const p = e.target.closest('[data-slp]'); if (p) { slSet('sl-player', p.dataset.slp); slInit.cur = null; render(); return; }
+  const t = e.target.closest('[data-slt]'); if (t) { document.querySelectorAll('#slL [data-slt]').forEach(b => b.classList.toggle('on', b === t)); slCard(+t.dataset.slt); }
+});
+$('body').addEventListener('change', e => { if (e.target.id === 'slM') { slSet('sl-master', +e.target.value); slInit.cur = null; render(); } });
 // tapping a drop opens that item's card
 $('mapInfo').addEventListener('click', e => {
   const mt = e.target.closest('[data-item]'); if (!mt) return;
