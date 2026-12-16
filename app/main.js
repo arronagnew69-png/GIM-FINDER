@@ -78,9 +78,9 @@ async function checkUpdates(manual){
   if (!CFG.repo || checking) { if (manual && !CFG.repo) note('Updates are not set up yet.'); return; }
   checking = true;
   try {
-    const sha = await headSha();
-    if (sha && sha === lastHead && !manual) return;
-    const ref = sha || undefined;
+    const head = await headSha();
+    if (head && head === lastHead && !manual) return;
+    const ref = head || undefined;
     const r = await net.fetch(RAW('manifest.json', ref) + '?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('manifest ' + r.status);
     const m = await r.json(); let changed = [], appChanged = false;
@@ -93,7 +93,7 @@ async function checkUpdates(manual){
       fs.mkdirSync(path.dirname(lp), { recursive: true }); fs.writeFileSync(lp + '.new', buf); fs.renameSync(lp + '.new', lp);
       changed.push(p); if (p.startsWith('app/')) appChanged = true;
     }
-    if (sha) lastHead = sha;
+    if (head) lastHead = head;
     if (changed.length) {
       try { fs.writeFileSync(path.join(ROOT, 'installed-version.txt'), String(m.version || '')); } catch (e) {}
       if (appChanged) { app.relaunch(); app.exit(0); return; }

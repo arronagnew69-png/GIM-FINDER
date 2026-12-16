@@ -1,9 +1,9 @@
 {
-"version": "2026.12.15.1956",
+"version": "2026.12.15.1958",
 "files": {
 "app/config.json": "5b172f59e44f9188dc13f872d15c63d11ff959e8f99a3c43c2a90867742633aa",
 "app/icon.ico": "3cd3b65585cc6a22859d76d6d939630e7d3ea2acbd35ff4926b0ad6c29a61f9f",
-"app/main.js": "1c0cbe3c23297b9acec2ca977bf314355f17851ae8069c89ede9b8ef496abd82",
+"app/main.js": "d0f59e44975efd5ff7011e2127320352f1e76b6929990638e9266b303ff49a2c",
 "app/package.json": "9046ba84404f38fd67a07cb55f2afc84c185c05dfa63e754680ec7ef7998f569",
 "app/preload.js": "3a79936af69c20698540ddf11e9847aa5ffab3b311ba34e6f242dadbb621e973",
 "content/icons0.webp": "f4fb62eddfc1cd3a38da2a31522199e9be6fa835009c877ac51c4b50d0a25840",
