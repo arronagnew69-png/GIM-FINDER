@@ -60,7 +60,7 @@ body.float.standalone:not(.small) #grip{display:block}
 .back{border:0;background:none;color:var(--gold);text-decoration:underline;padding:4px 0;min-height:32px}
 .so{border-top:1px solid var(--edge);padding:8px 0}
 .ty{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;margin-right:6px}
-.ty.shop{background:var(--green);color:#0d1a10}.ty.grab{background:var(--blue);color:#08202b}.ty.make{background:var(--gold);color:#241a08}.ty.drop{background:var(--red);color:#2a0b07}.req{color:#ffb86b}.most{background:#2f5a2a;color:#c9f5b5;border-radius:4px;padding:0 5px;font-size:12px;font-weight:700}.ty.gather{background:#9ad06a;color:#13200a}.ty.reward{background:#c9a0ff;color:#1d0f33}
+.ty.shop{background:var(--green);color:#0d1a10}.ty.grab{background:var(--blue);color:#08202b}.ty.make{background:var(--gold);color:#241a08}.ty.drop{background:var(--red);color:#2a0b07}.req{color:#ffb86b}a.mat{color:var(--gold);text-decoration:underline;text-underline-offset:2px}.most{background:#2f5a2a;color:#c9f5b5;border-radius:4px;padding:0 5px;font-size:12px;font-weight:700}.ty.gather{background:#9ad06a;color:#13200a}.ty.reward{background:#c9a0ff;color:#1d0f33}
 .so small,.so li{color:var(--mute);font-size:13px}
 .so ul{margin:4px 0 0;padding-left:18px}
 .so b{color:var(--ink)}
@@ -146,6 +146,14 @@ const GV = { mining: ['Mine', 'Mining'], woodcutting: ['Chop', 'Woodcutting'], f
 const gv = s => GV[s.kind] || ['Skill', s.kind ? s.kind[0].toUpperCase() + s.kind.slice(1) : 'Skill'];
 const rateTxt = r => r === 'Always' ? 'every time' : r;
 const stockTxt = s => s.stock == null ? '' : s.stock === 'Unlimited' ? ' · Stock: unlimited' : ` · Stock: <b>${Number(s.stock).toLocaleString()}</b>${s.stock <= 50 ? ' <span class="req">(low: world-hop for more)</span>' : ''}${s.most ? ' <span class="most">most stock</span>' : ''}`;
+// a recipe ingredient like "10× Oak plank": tap it to open that item's card (where to get it)
+let BYNAME = null;
+function matLink(m){
+  const k = m.indexOf('× '), name = k >= 0 ? m.slice(k + 2) : m;
+  if (!BYNAME) { BYNAME = new Map(); IT.forEach((it, i) => BYNAME.set(it.lc, i)); }
+  const i = BYNAME.get(name.toLowerCase());
+  return i == null ? esc(m) : `${k >= 0 ? esc(m.slice(0, k + 2)) : ''}<a href="#" class="mat" data-item="${i}">${esc(name)}</a>`;
+}
 function src(s){
   if (s.t === 'shop') return `<span class="ty shop">Buy</span><b>${esc(s.name)}</b>${s.loc ? ' · ' + esc(s.loc) : ''}${mb([s.link, s.name], s.name)}<br><small>${s.price != null ? Number(s.price).toLocaleString() + ' ' + esc(s.cur === 'Coins' ? 'coins' : s.cur) : esc(s.cur)}${s.note ? ' · ' + esc(s.note) : ''}${stockTxt(s)}${s.req ? ' · <span class="req">Access: ' + esc(s.req) + '</span>' : ''}</small>`;
   if (s.t === 'picks') s = Object.assign({}, s, { objs: s.objs.map(o => Object.assign({}, o, { spots: o.spots.slice().sort((a, b) => (a.u || 0) - (b.u || 0) || fromHere(a.x, a.y) - fromHere(b.x, b.y)) })).sort((a, b) => Math.min(...a.spots.map(p => fromHere(p.x, p.y))) - Math.min(...b.spots.map(p => fromHere(p.x, p.y)))) });
@@ -154,7 +162,7 @@ function src(s){
   if (s.t === 'spawns') return `<span class="ty grab">Grab</span><b>Lying on the ground${HERE ? ' (closest to you first)' : ''}:</b><ul>${s.spots.map(p => `<li><b>${esc(p.loc || 'unknown spot')}</b>${p.wild ? ' <span class="wild">Wilderness: you can be attacked</span>' : ''}${p.u ? ' · underground' : ''}${p.fl ? ' · upstairs' : ''}${p.x != null ? ab(p, p.loc || 'Ground spawn') : ' · not on the main map'}</li>`).join('')}</ul>`;
   if (s.t === 'pick') return `<span class="ty grab">Grab</span><b>${esc(s.how)}</b>`;
   if (s.t === 'spawn') return `<span class="ty grab">Grab</span><b>On the ground: ${esc(s.loc)}</b>`;
-  if (s.t === 'make') return `<span class="ty make">Make</span><b>${(s.skills || []).map(k => esc(k[1]) + ' ' + esc(k[0])).join(', ') || 'No skill needed'}</b><br><small>${[s.mats && s.mats.length ? esc(s.mats.join(', ')) : '', s.fac ? 'at ' + esc(s.fac) : '', s.tools ? 'with ' + esc(s.tools) : ''].filter(Boolean).join(' · ')}${s.how ? '<br>' + esc(s.how) : ''}</small>`;
+  if (s.t === 'make') return `<span class="ty make">Make</span><b>${(s.skills || []).map(k => esc(k[1]) + ' ' + esc(k[0])).join(', ') || 'No skill needed'}</b><br><small>${[s.mats && s.mats.length ? s.mats.map(matLink).join(', ') : '', s.fac ? 'at ' + esc(s.fac) : '', s.tools ? 'with ' + esc(s.tools) : ''].filter(Boolean).join(' · ')}${s.how ? '<br>' + esc(s.how) : ''}</small>`;
   if (s.t === 'gather') { const [vb, sk] = gv(s); return `<span class="ty gather">${vb}</span><b>${esc(s.from)}</b> <small>(${esc(sk)}${s.lv != null ? ' level ' + esc(s.lv) : ''})</small>${mb(s.map || [s.link, String(s.from).split(' – ')[0]], s.map ? s.map[0] : s.from)}<br><small>${s.how ? esc(s.how) + '<br>' : ''}You get it ${esc(rateTxt(s.rate))}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}" target="_blank" rel="noopener">wiki</a></small>`; }
   if (s.t === 'reward') return `<span class="ty reward">Reward</span><b>${esc(s.from)}</b><br><small>Rate ${esc(s.rate)}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}" target="_blank" rel="noopener">wiki</a></small>`;
   const kind = s.lv != null ? 'combat lvl ' + esc(s.lv) : 'combat';
@@ -163,10 +171,19 @@ function src(s){
 function render(){
   const q = $('q').value.trim().toLowerCase();
   if (sel) {
-    $('body').innerHTML = `<div class="card"><button class="back" id="back">← Back to results</button><h3>${icon(sel)}${esc(sel.n)}</h3>${sel.src.map(s => `<div class="so">${src(s)}</div>`).join('')}<p class="more">${sel.more ? sel.more + ' more sources on the wiki. ' : ''}<a href="${WIKI(sel.n)}" target="_blank" rel="noopener">Wiki page</a></p></div>`;
+    $('body').innerHTML = `<div class="card"><button class="back" id="back">← Back to results</button><h3>${icon(sel)}${esc(sel.n)}</h3>${sel.src.map(s => `<div class="so">${src(s)}</div>`).join('')}<p class="more">${sel.more ? sel.more + ' more sources on the wiki. ' : ''}<a href="${WIKI(sel.sail ? sel.src[0].link : sel.n)}" target="_blank" rel="noopener">Wiki page</a></p></div>`;
     return;
   }
-  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p>'; render.list = []; render.places = []; return; }
+  if (!q && render.browse === 'sailing') {
+    const groups = {}; IT.forEach((it, i) => { if (it.sail) (groups[it.c] = groups[it.c] || []).push(i); });
+    const lvl = it => Math.min(...it.src.map(s => (s.skills || []).find(k => k[0] === 'Sailing')?.[1] || 99));
+    render.list = []; let h = '<div class="card"><button class="back" id="unbrowse">← Back</button><h3>Sailing: boat parts</h3><p class="hint">Everything you build onto your boat. Tap one for its recipe; tap any ingredient to see where to get it.</p>';
+    for (const [c, ids] of Object.entries(groups).sort()) {
+      h += `<h5>${esc(c)}</h5><div class="res">` + ids.sort((a, b) => lvl(IT[a]) - lvl(IT[b])).map(i => { render.list.push(IT[i]); return `<button data-k="${render.list.length - 1}"><span>${esc(IT[i].n)}</span><small>Sailing ${lvl(IT[i])}</small></button>`; }).join('') + '</div>';
+    }
+    $('body').innerHTML = h + '</div>'; return;
+  }
+  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p><div class="res"><button id="browseSail"><span>⚓ Sailing: all boat parts and their recipes</span></button></div>'; render.list = []; render.places = []; return; }
   const a = IT.filter(i => i.lc.startsWith(q)), b = IT.filter(i => !i.lc.startsWith(q) && i.lc.includes(q));
   const list = [...a.sort((x, y) => (y.u || 0) - (x.u || 0)), ...b.sort((x, y) => (y.u || 0) - (x.u || 0))].slice(0, 25);
   let places = [];
@@ -184,13 +201,16 @@ function render(){
   $('body').innerHTML = list.length || places.length || !PL ? `<div class="res">${blocks.join('')}</div>` : '<p class="hint">Nothing matches. Try fewer letters.</p>';
   render.list = list; render.places = places; render.placeFirst = placeFirst;
 }
-$('q').addEventListener('input', () => { sel = null; render(); });
+$('q').addEventListener('input', () => { sel = null; render.stack = []; if ($('q').value.trim()) render.browse = null; render(); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !sel) { if (render.placeFirst || !(render.list && render.list[0])) { if (render.places && render.places[0]) openMap({ place: render.places[0] }); } else { sel = render.list[0]; render(); } } if (e.key === 'Escape') { if (sel) { sel = null; render(); } else if (floating) shrink(); } });
 $('body').addEventListener('click', e => {
   const m = e.target.closest('[data-m],[data-at]'); if (m) { openMap(m); return; }
   const pk = e.target.closest('[data-pk]'); if (pk) { openMap({ place: render.places[+pk.dataset.pk] }); return; }
   const r = e.target.closest('[data-k]'); if (r) { sel = render.list[+r.dataset.k]; render(); $('body').scrollTop = 0; return; }
-  if (e.target.closest('#back')) { sel = null; render(); $('q').focus(); }
+  const mt = e.target.closest('[data-item]'); if (mt) { e.preventDefault(); (render.stack = render.stack || []).push(sel); sel = IT[+mt.dataset.item]; render(); $('body').scrollTop = 0; return; }
+  if (e.target.closest('#browseSail')) { render.browse = 'sailing'; render(); return; }
+  if (e.target.closest('#unbrowse')) { render.browse = null; render(); return; }
+  if (e.target.closest('#back')) { if (render.stack && render.stack.length) { sel = render.stack.pop(); render(); return; } sel = null; render(); $('q').focus(); }
 });
 
 let bubbleAt = null, ignoring = false;
