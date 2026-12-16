@@ -73,7 +73,7 @@ body.float.standalone:not(.small) #grip{display:block}
 .setup button{border:2px solid var(--gold);background:#3a2c12;color:var(--gold);border-radius:8px;padding:8px 14px;min-height:44px;font-weight:700;margin-top:6px}
 #mapv{display:none;flex-direction:column;flex:1;min-height:0}
 #mapv.on{display:flex}
-#mapEl{flex:1;min-height:240px;background:#28364a;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+#dmapEl{display:none;flex:1;min-height:240px;background:#000;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}.dlab{white-space:nowrap;font:700 11px/1.1 "Atkinson Hyperlegible",system-ui,sans-serif;color:#ffe6a8;text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 0 #000;transform:translate(-50%,-50%);display:inline-block;pointer-events:none}.dlab.on{color:#ff6a55;font-size:13px}#mapEl{flex:1;min-height:240px;background:#28364a;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
 #mapInfo{max-height:55%;overflow-y:auto;padding:8px 12px;font-size:14px}
 #mapInfo h4{margin:2px 0 4px;color:var(--gold);font-size:16px}
 #mapInfo ol{margin:4px 0;padding-left:20px}#mapInfo li{margin:3px 0}
@@ -95,7 +95,7 @@ body.float.standalone:not(.small) #grip{display:block}
  <input id="q" type="search" placeholder="Item or place, e.g. iron bar, Zaff" autocomplete="off" aria-label="Search items and places">
  <div id="here"></div>
  <div id="body"><p class="hint">Loading items…</p></div>
- <div id="mapv"><div class="bar" style="app-region:no-drag;-webkit-app-region:no-drag"><button id="mback">← Back</button><b id="mtitle" style="font-size:14px"></b></div><div id="mapEl"></div><div id="mapInfo"></div></div>
+ <div id="mapv"><div class="bar" style="app-region:no-drag;-webkit-app-region:no-drag"><button id="mback">← Back</button><b id="mtitle" style="font-size:14px"></b></div><div id="mapEl"></div><div id="dmapEl"></div><div id="mapInfo"></div></div>
 </div>
 
 <script type="module">
@@ -188,7 +188,7 @@ const DUNG = {
     ['Greater demon', '104', 1, '29–32'], ['Abyssal demon', '124', 85, '29–33', 1], ['Bandit', '130', 1, ''], ['Hellhound', '136', 1, '21–24'], ['Black demon', '188', 1, '24–27'], ['Greater Nechryael', '200', 80, '22–25', 1], ['Black dragon', '247', 1, '30–32']]
 };
 function dungeonsTab(){
-  const CATB = 'data-box="1580,9980,1770,10120" data-dn="Catacombs of Kourend"', WSCB = 'data-box="3320,10020,3480,10180" data-dn="Wilderness Slayer Cave"';
+  const CATB = 'data-box="1580,9980,1770,10120" data-dn="Catacombs of Kourend" data-dg="cat"', WSCB = 'data-box="3320,10020,3480,10180" data-dn="Wilderness Slayer Cave" data-dg="wsc"';
   const WPAGE = { Skeleton: 'Skeleton (Catacombs of Kourend)', Cyclops: 'Cyclops (Catacombs of Kourend)' };
   const mon = (n, label, at) => `<button class="mapbtn" data-m="${esc(n)}" data-l="${esc(n)}"${at ? ' ' + at + (at === CATB && WPAGE[n] ? ` data-w="${esc(WPAGE[n])}"` : '') : ''}>${esc(label || n)}</button>`;
   const sl = l => l > 1 ? ` <span class="req">Slayer ${l}</span>` : '';
@@ -439,6 +439,54 @@ function showMapView(title){
   $('body').style.display = 'none'; $('q').style.display = 'none'; $('here').style.display = 'none'; $('mapv').classList.add('on');
   $('mtitle').textContent = title || ''; $('mapInfo').textContent = 'Loading map…';
 }
+// ---- dungeon maps: the wiki's own map of the dungeon (like the in-game one), with monster names at their spawns ----
+const WMAP_TILES = 'https://maps.runescape.wiki/osrs/versions/2026-11-25_b/tiles/rendered/';
+const DGEO = {
+  cat: { n: 'Catacombs of Kourend', mapid: 32, box: '1580,9980,1770,10120', ent: { x: 1639, y: 3674, t: 'Search the statue of King Rada I in the Kourend Castle courtyard.' } },
+  wsc: { n: 'Wilderness Slayer Cave', mapid: 26, box: '3320,10020,3480,10180', ent: { x: 3260, y: 3664, t: "Level 18 Wilderness entrance, west of Larran's small chest. Wilderness: other players can attack you." } }
+};
+let DMAP = null, DLAY = null, DMAPID = null;
+const dll = (x, y) => [y + 0.5, x + 0.5];
+// group spawn points into areas so each area gets one name label
+function spawnAreas(pts){
+  const areas = [];
+  pts.forEach(([x, y]) => { const a = areas.find(a => Math.abs(a.x - x) <= 14 && Math.abs(a.y - y) <= 14); if (a) { a.p.push([x, y]); a.x = a.p.reduce((s, q) => s + q[0], 0) / a.p.length; a.y = a.p.reduce((s, q) => s + q[1], 0) / a.p.length; } else areas.push({ x, y, p: [[x, y]] }); });
+  return areas;
+}
+async function openDungeonMap(ds){
+  const g = DGEO[ds.dg], name = ds.m.split('|')[0], tok = openDungeonMap.t = (openDungeonMap.t || 0) + 1;
+  $('mapEl').style.display = 'none'; $('dmapEl').style.display = 'block';
+  try { if (!window.L) await addScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); } catch (e) { $('mapInfo').textContent = 'Could not load the map. Try again.'; return; }
+  if (!DMAP) {
+    DMAP = L.map('dmapEl', { crs: L.CRS.Simple, minZoom: 0, maxZoom: 4, zoomSnap: 0.5, attributionControl: false });
+    DLAY = L.layerGroup().addTo(DMAP);
+  }
+  if (DMAPID !== g.mapid) {
+    DMAP.eachLayer(l => { if (l instanceof L.TileLayer) DMAP.removeLayer(l); });
+    const T = L.TileLayer.extend({ getTileUrl: c => `${WMAP_TILES}${g.mapid}/${c.z}/0_${c.x}_${-c.y - 1}.png` });
+    new T('', { tileSize: 256, minNativeZoom: 0, maxNativeZoom: 3, minZoom: 0, maxZoom: 4, noWrap: true, errorTileUrl: '' }).addTo(DMAP);
+    DMAPID = g.mapid;
+  }
+  DMAP.invalidateSize(); DLAY.clearLayers();
+  const [x1, y1, x2, y2] = g.box.split(',').map(Number);
+  DMAP.fitBounds([dll(x1, y1), dll(x2, y2)]);
+  $('mapInfo').innerHTML = `<div id="mon"></div><div id="dwhere"><p>Inside the <b>${esc(g.n)}</b>. Loading spawns…</p></div>`;
+  showMonster(openMap.p);
+  const list = ds.dg === 'cat' ? [...new Set(Object.values(DUNG.cat).flat().map(m => m[0]))] : DUNG.wsc.map(m => m[0]);
+  const WP = { Skeleton: 'Skeleton (Catacombs of Kourend)', Cyclops: 'Cyclops (Catacombs of Kourend)' };
+  const page = n => ds.dg === 'cat' && WP[n] ? WP[n] : n;
+  const all = await Promise.all(list.map(async n => [n, await dungeonSpots(page(n), g.box)]));
+  if (tok !== openDungeonMap.t || $('dmapEl').style.display !== 'block') return;
+  const mine = (all.find(a => a[0] === name) || [name, await dungeonSpots(ds.w || name, g.box)])[1];
+  all.forEach(([n, pts]) => { if (n === name) return; spawnAreas(pts.map(p => [p[0], p[1] + 6400])).forEach(a => L.marker(dll(a.x, a.y), { icon: L.divIcon({ className: '', html: `<span class="dlab">${esc(n)}</span>`, iconSize: [0, 0] }), interactive: false }).addTo(DLAY)); });
+  const real = mine.map(p => [p[0], p[1] + 6400]);
+  real.forEach(([x, y]) => L.circleMarker(dll(x, y), { radius: 6, color: '#fff', weight: 2, fillColor: '#ff3b2f', fillOpacity: .95 }).addTo(DLAY));
+  const areas = spawnAreas(real);
+  areas.forEach(a => L.marker(dll(a.x, a.y + 4), { icon: L.divIcon({ className: '', html: `<span class="dlab on">${esc(name)}</span>`, iconSize: [0, 0] }), interactive: false }).addTo(DLAY));
+  if (real.length) DMAP.fitBounds(L.latLngBounds(real.map(([x, y]) => dll(x, y))).pad(0.6), { maxZoom: 3 });
+  if ($('dwhere')) $('dwhere').innerHTML = `<h4>Where in the ${esc(g.n)}</h4><ol><li>${real.length ? `${real.length} spawn spots (red), in ${areas.length} area${areas.length > 1 ? 's' : ''}. Gold names are the other monsters, so you can find your way.` : 'The wiki has no spawn spots for it in here.'}</li><li>Way in: ${esc(g.ent.t)} <button class="mapbtn" data-at="${g.ent.x},${g.ent.y},0,0" data-l="${esc(g.n)} entrance">World map</button></li></ol>`;
+}
+$('mapInfo').addEventListener('click', e => { const b = e.target.closest('[data-at]'); if (b) { e.preventDefault(); openMap(b); } });
 const DSPOT = {};
 async function dungeonSpots(name, box){
   const [x1, y1, x2, y2] = box.split(',').map(Number), k = name + '|' + box;
@@ -451,6 +499,8 @@ async function dungeonSpots(name, box){
 async function openMap(btn){
   const P = btn.place, ds = btn.dataset || {};
   showMapView(P ? P.n : ds.l);
+  $('dmapEl').style.display = 'none'; $('mapEl').style.display = '';
+  if (ds.dg && DGEO[ds.dg]) { openMap.p = findPlace(ds.m.split('|')); return openDungeonMap(ds); }
   try { await loadMap(); } catch (e) { $('mapInfo').textContent = 'Could not load the map. Try again.'; return; }
   LMAP.invalidateSize(); LMAP.off('click'); LMAP.getContainer().style.cursor = '';
   let pts = [], loc = '';
