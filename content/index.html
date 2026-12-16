@@ -85,7 +85,7 @@ body.float.standalone:not(.small) #grip{display:block}
 .mdef{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:3px 8px}.mdef .lo{color:#9ad06a;font-weight:700}
 .mver{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}.mver button{border:1px solid var(--edge);background:#211b14;border-radius:5px;font-size:12px;padding:1px 7px;min-height:26px}.mver button.on{border-color:var(--gold);color:var(--gold)}
 .mon h4{margin:8px 0 2px!important;font-size:14px!important}
-.mslay{font-size:13px;margin:5px 0;border-top:1px solid var(--edge);padding-top:4px}.mslay small{color:var(--mute)}.mdrop{font-size:13px;margin:4px 0}.ty.pet{background:#ff8fc8;color:#2b0a1b}.mmore summary{cursor:pointer;color:var(--gold);font-size:13px}.mmore ul{max-height:180px;overflow-y:auto}.mdrop ul{margin:2px 0 0;padding-left:18px}.mdrop li{margin:0!important}.mdrop small{color:var(--mute)}
+.card h5{color:var(--gold);font-size:16px;margin:16px 0 2px;text-transform:uppercase;letter-spacing:.03em}.mslay{font-size:13px;margin:5px 0;border-top:1px solid var(--edge);padding-top:4px}.mslay small{color:var(--mute)}.mdrop{font-size:13px;margin:4px 0}.ty.pet{background:#ff8fc8;color:#2b0a1b}.mmore summary{cursor:pointer;color:var(--gold);font-size:13px}.mmore ul{max-height:180px;overflow-y:auto}.mdrop ul{margin:2px 0 0;padding-left:18px}.mdrop li{margin:0!important}.mdrop small{color:var(--mute)}
 .leaflet-popup-content{font:13px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;color:#111}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -175,12 +175,42 @@ function src(s){
   const kind = s.lv != null ? 'combat lvl ' + esc(s.lv) : 'combat';
   return `<span class="ty drop">Drop</span><b>${esc(s.from)}</b> <small>(${kind})</small>${mb([s.link, String(s.from).split(' – ')[0]], s.from)}<br><small>Rate ${esc(s.rate)}${s.qty && s.qty !== '1' ? ' · qty ' + esc(s.qty) : ''} · <a href="${WIKI(s.link)}#Drops" target="_blank" rel="noopener">drop table</a></small>`;
 }
+// ---- Slayer dungeons reference tab: Catacombs of Kourend and Wilderness Slayer Cave (OSRS Wiki, checked 16 Dec 2026) ----
+const DUNG = {
+  cat: { // [name to search on the map, combat levels, Slayer level]
+    "Demon's Run (north-east)": [['Ghost', '19', 1], ['Lesser demon', '87, 94', 1], ['Greater demon', '100–113', 1], ['Black demon', '178, 184', 1], ['Mutated Bloodveld', '123', 50], ['Greater Nechryael', '200', 80], ['Abyssal demon', '124', 85]],
+    "Dragon's Den (north-west)": [['Fire giant', '104, 109', 1], ['Hellhound', '122', 1], ['Bronze dragon', '143', 1], ['Iron dragon', '215', 1], ['Brutal blue dragon', '271', 1], ['Steel dragon', '274', 1], ['Brutal red dragon', '289', 1], ['Brutal black dragon', '318', 77]],
+    'Reeking Cove (south-west)': [['Ghost', '19', 1], ['Skeleton', '22', 1], ['Hill Giant', '28', 1], ['Magic axe', '42', 1], ['Moss giant', '42', 1], ['Possessed pickaxe', '50', 1], ['Cyclops', '56, 76', 1], ['Twisted Banshee', '89', 15], ['Ankou', '95', 1], ['Mutated Bloodveld', '123', 50], ['Shade', '140', 1], ['Deviant spectre', '169', 60]],
+    'The Shallows (south-east)': [['Moss giant', '42', 1], ['Dagannoth', '74, 92', 1], ['King Sand Crab', '107', 1], ['Dust devil', '110', 65], ['Warped Jelly', '112', 52], ['Mutated Bloodveld', '123', 50]]
+  },
+  // [name, combat, Slayer level, Wilderness level, task-only]
+  wsc: [['Ice giant', '67', 1, '17–19'], ['Jelly', '78', 52, '23–25', 1], ['Green dragon', '88', 1, '19–27'], ['Dust devil', '93', 65, '25–28', 1], ['Lesser demon', '94', 1, '25–28'], ['Ankou', '98', 1, '19–22'],
+    ['Greater demon', '104', 1, '29–32'], ['Abyssal demon', '124', 85, '29–33', 1], ['Bandit', '130', 1, ''], ['Hellhound', '136', 1, '21–24'], ['Black demon', '188', 1, '24–27'], ['Greater Nechryael', '200', 80, '22–25', 1], ['Black dragon', '247', 1, '30–32']]
+};
+function dungeonsTab(){
+  const mon = (n, label) => `<button class="mapbtn" data-m="${esc(n)}" data-l="${esc(n)}">${esc(label || n)}</button>`;
+  const sl = l => l > 1 ? ` <span class="req">Slayer ${l}</span>` : '';
+  let h = '<div class="card"><button class="back" id="unbrowse">← Back</button><h3>Slayer dungeons</h3><p class="hint">Tap a monster for its map, stats and drops. Its drops panel has a toggle for the Catacombs or Wilderness version.</p>';
+  h += `<h5>Catacombs of Kourend</h5><div class="so"><b>Where:</b> under Kourend Castle. Search the statue of King Rada I in the castle courtyard.${ab({ x: 1639, y: 3674 }, 'Catacombs entrance (statue)')}<br><small>Fastest: Xeric's talisman (Xeric's Heart) or Kourend Castle Teleport (after Client of Kourend). The 4 side exits open once you climb their vines from inside. After that, fairy ring CIS (Demon's Run) and DJR (Reeking Cove) work too.</small></div>`;
+  h += `<div class="so"><b>Perks:</b><ul><li>Burying bones here restores Prayer: bones +1, big bones +2, dragon bones +4. A bonecrusher counts too. Ashes don't.</li><li>Multi-combat everywhere except the brutal dragons. No cannons. Monsters are a bit stronger than elsewhere.</li><li>Ancient shards (dropped by everything except ghosts) work on the centre altar to teleport between the 4 sections.</li></ul></div>`;
+  h += `<div class="so"><b>Dark totem → Skotizo</b><ul><li>Every monster except ghosts can drop a totem piece. Pieces always come in order: base, then middle, then top.</li><li>Chance is 1/(500 − its HP), so low-HP monsters are fastest: hill giants are 1/465. Superior Slayer monsters always drop a piece.</li><li>Combine the 3 pieces, then use the totem on the altar in the centre to fight Skotizo once. He always drops a hard clue.</li></ul></div>`;
+  for (const [sec, list] of Object.entries(DUNG.cat)) h += `<div class="so"><b>${esc(sec)}</b><br>${list.map(m => mon(m[0], m[0] + ' ' + m[1]) + sl(m[2])).join(' ')}</div>`;
+  h += `<h5>Wilderness Slayer Cave <span class="wild">Wilderness: you can be attacked</span></h5>`;
+  h += `<div class="so"><b class="wild">Risk:</b><ul><li>It's in Wilderness levels 17–33. Other players can attack you and take what you carry. Bring only what you're OK losing.</li><li>77 Agility shortcuts on both sides help you escape player killers.</li></ul></div>`;
+  h += `<div class="so"><b>Getting in:</b><ul><li>Level 18 entrance, west of Larran's small chest${ab({ x: 3260, y: 3664 }, 'Wilderness Slayer Cave, level 18 entrance')}. Safest route: Ferox Enclave (ring of dueling, which has a bank and isn't PvP), then run east. Or games necklace to Corporeal Beast, then run east.</li><li>Level 29 entrance, south-west of the Silk Chasm${ab({ x: 3293, y: 3748 }, 'Wilderness Slayer Cave, level 29 entrance')}.</li></ul></div>`;
+  h += `<div class="so"><b>Why go:</b><ul><li>Better drop tables than the same monsters outside. They also drop blighted supplies (food, potions, rune sacks) you can only use in the Wilderness.</li><li>Cannons are allowed.</li><li>Abyssal demons, Greater Nechryael, dust devils and jellies are <b>task-only</b> here. Peeve stops you otherwise.</li></ul></div>`;
+  h += `<div class="so"><b>Krystilia</b> ${mon('Krystilia', 'Map')}<br><small>Edgeville jail, north-east of the bank. She gives Wilderness-only tasks: only kills inside the Wilderness count, and she may give you any monster whatever your combat level. You need Slayer above 1 first (talk to Turael). Her task streak is separate from other masters, but you can't hold both kinds of task at once.</small></div>`;
+  h += `<div class="so"><b>Larran's keys</b><br><small>Only drop while you're on a Krystilia task. The chance rises with the monster's combat level, from 1/100 at level 80 to 1/50 at level 350. Slayer monsters give a better chance, and kills in this cave get +15%. Keys always drop when you die.</small><ul><li><b>Small chest</b>, north-east of the Chaos Temple: shallower and safer, but about 30% less loot.${mb(["Larran's small chest"], "Larran's small chest")}</li><li><b>Big chest</b>, on the ship west of the Pirates' Hideout: <span class="wild">deep Wilderness</span>, more loot, can give Dagon'hai robes, and announces your loot to everyone nearby.${mb(["Larran's big chest"], "Larran's big chest")}</li></ul></div>`;
+  h += `<div class="so"><b>Monsters</b> <small>(combat · Wilderness level)</small><br>${DUNG.wsc.map(m => mon(m[0], m[0] + ' ' + m[1]) + sl(m[2]) + (m[3] ? ` <small>wildy ${m[3]}</small>` : '') + (m[4] ? ' <small class="req">task-only</small>' : '')).join('<br>')}</div>`;
+  return h + `<p class="more"><a href="${WIKI('Catacombs of Kourend')}" target="_blank" rel="noopener">Catacombs on the wiki</a> · <a href="${WIKI('Wilderness Slayer Cave')}" target="_blank" rel="noopener">Wilderness Slayer Cave on the wiki</a></p></div>`;
+}
 function render(){
   const q = $('q').value.trim().toLowerCase();
   if (sel) {
     $('body').innerHTML = `<div class="card"><button class="back" id="back">← Back to results</button><h3>${icon(sel)}${esc(sel.n)}</h3>${sel.src.map(s => `<div class="so">${src(s)}</div>`).join('')}<p class="more">${sel.more ? sel.more + ' more sources on the wiki. ' : ''}<a href="${WIKI(sel.sail ? sel.src[0].link : sel.n)}" target="_blank" rel="noopener">Wiki page</a></p></div>`;
     return;
   }
+  if (!q && render.browse === 'dungeons') { render.list = []; $('body').innerHTML = dungeonsTab(); return; }
   if (!q && render.browse === 'sailing') {
     const groups = {}; IT.forEach((it, i) => { if (it.sail) (groups[it.c] = groups[it.c] || []).push(i); });
     const lvl = it => Math.min(...it.src.map(s => (s.skills || []).find(k => k[0] === 'Sailing')?.[1] || 99));
@@ -190,7 +220,7 @@ function render(){
     }
     $('body').innerHTML = h + '</div>'; return;
   }
-  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p><div class="res"><button id="browseSail"><span>⚓ Sailing: all boat parts and their recipes</span></button></div>'; render.list = []; render.places = []; return; }
+  if (!q) { $('body').innerHTML = '<p class="hint">Type an item, NPC, shop, monster, place or quest. Items open their card (shops, free spots to grab it, recipes, drops); everything else opens the map with directions.</p><div class="res"><button id="browseSail"><span>⚓ Sailing: all boat parts and their recipes</span></button><button id="browseDung"><span>💀 Slayer dungeons: Catacombs and Wilderness Slayer Cave</span></button></div>'; render.list = []; render.places = []; return; }
   const a = IT.filter(i => i.lc.startsWith(q)), b = IT.filter(i => !i.lc.startsWith(q) && i.lc.includes(q));
   const list = [...a.sort((x, y) => (y.u || 0) - (x.u || 0)), ...b.sort((x, y) => (y.u || 0) - (x.u || 0))].slice(0, 25);
   let places = [];
@@ -216,6 +246,7 @@ $('body').addEventListener('click', e => {
   const r = e.target.closest('[data-k]'); if (r) { sel = render.list[+r.dataset.k]; render(); $('body').scrollTop = 0; return; }
   const mt = e.target.closest('[data-item]'); if (mt) { e.preventDefault(); (render.stack = render.stack || []).push(sel); sel = IT[+mt.dataset.item]; render(); $('body').scrollTop = 0; return; }
   if (e.target.closest('#browseSail')) { render.browse = 'sailing'; render(); return; }
+  if (e.target.closest('#browseDung')) { render.browse = 'dungeons'; render(); $('body').scrollTop = 0; return; }
   if (e.target.closest('#unbrowse')) { render.browse = null; render(); return; }
   if (e.target.closest('#back')) { if (render.stack && render.stack.length) { sel = render.stack.pop(); render(); return; } sel = null; render(); $('q').focus(); }
 });
