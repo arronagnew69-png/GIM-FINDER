@@ -188,20 +188,22 @@ const DUNG = {
     ['Greater demon', '104', 1, '29–32'], ['Abyssal demon', '124', 85, '29–33', 1], ['Bandit', '130', 1, ''], ['Hellhound', '136', 1, '21–24'], ['Black demon', '188', 1, '24–27'], ['Greater Nechryael', '200', 80, '22–25', 1], ['Black dragon', '247', 1, '30–32']]
 };
 function dungeonsTab(){
-  const mon = (n, label) => `<button class="mapbtn" data-m="${esc(n)}" data-l="${esc(n)}">${esc(label || n)}</button>`;
+  const CATB = 'data-box="1580,9980,1770,10120" data-dn="Catacombs of Kourend"', WSCB = 'data-box="3320,10020,3480,10180" data-dn="Wilderness Slayer Cave"';
+  const WPAGE = { Skeleton: 'Skeleton (Catacombs of Kourend)', Cyclops: 'Cyclops (Catacombs of Kourend)' };
+  const mon = (n, label, at) => `<button class="mapbtn" data-m="${esc(n)}" data-l="${esc(n)}"${at ? ' ' + at + (at === CATB && WPAGE[n] ? ` data-w="${esc(WPAGE[n])}"` : '') : ''}>${esc(label || n)}</button>`;
   const sl = l => l > 1 ? ` <span class="req">Slayer ${l}</span>` : '';
   let h = '<div class="card"><button class="back" id="unbrowse">← Back</button><h3>Slayer dungeons</h3><p class="hint">Tap a monster for its map, stats and drops. Its drops panel has a toggle for the Catacombs or Wilderness version.</p>';
   h += `<h5>Catacombs of Kourend</h5><div class="so"><b>Where:</b> under Kourend Castle. Search the statue of King Rada I in the castle courtyard.${ab({ x: 1639, y: 3674 }, 'Catacombs entrance (statue)')}<br><small>Fastest: Xeric's talisman (Xeric's Heart) or Kourend Castle Teleport (after Client of Kourend). The 4 side exits open once you climb their vines from inside. After that, fairy ring CIS (Demon's Run) and DJR (Reeking Cove) work too.</small></div>`;
   h += `<div class="so"><b>Perks:</b><ul><li>Burying bones here restores Prayer: bones +1, big bones +2, dragon bones +4. A bonecrusher counts too. Ashes don't.</li><li>Multi-combat everywhere except the brutal dragons. No cannons. Monsters are a bit stronger than elsewhere.</li><li>Ancient shards (dropped by everything except ghosts) work on the centre altar to teleport between the 4 sections.</li></ul></div>`;
   h += `<div class="so"><b>Dark totem → Skotizo</b><ul><li>Every monster except ghosts can drop a totem piece. Pieces always come in order: base, then middle, then top.</li><li>Chance is 1/(500 − its HP), so low-HP monsters are fastest: hill giants are 1/465. Superior Slayer monsters always drop a piece.</li><li>Combine the 3 pieces, then use the totem on the altar in the centre to fight Skotizo once. He always drops a hard clue.</li></ul></div>`;
-  for (const [sec, list] of Object.entries(DUNG.cat)) h += `<div class="so"><b>${esc(sec)}</b><br>${list.map(m => mon(m[0], m[0] + ' ' + m[1]) + sl(m[2])).join(' ')}</div>`;
+  for (const [sec, list] of Object.entries(DUNG.cat)) h += `<div class="so"><b>${esc(sec)}</b><br>${list.map(m => mon(m[0], m[0] + ' ' + m[1], CATB) + sl(m[2])).join(' ')}</div>`;
   h += `<h5>Wilderness Slayer Cave <span class="wild">Wilderness: you can be attacked</span></h5>`;
   h += `<div class="so"><b class="wild">Risk:</b><ul><li>It's in Wilderness levels 17–33. Other players can attack you and take what you carry. Bring only what you're OK losing.</li><li>77 Agility shortcuts on both sides help you escape player killers.</li></ul></div>`;
   h += `<div class="so"><b>Getting in:</b><ul><li>Level 18 entrance, west of Larran's small chest${ab({ x: 3260, y: 3664 }, 'Wilderness Slayer Cave, level 18 entrance')}. Safest route: Ferox Enclave (ring of dueling, which has a bank and isn't PvP), then run east. Or games necklace to Corporeal Beast, then run east.</li><li>Level 29 entrance, south-west of the Silk Chasm${ab({ x: 3293, y: 3748 }, 'Wilderness Slayer Cave, level 29 entrance')}.</li></ul></div>`;
   h += `<div class="so"><b>Why go:</b><ul><li>Better drop tables than the same monsters outside. They also drop blighted supplies (food, potions, rune sacks) you can only use in the Wilderness.</li><li>Cannons are allowed.</li><li>Abyssal demons, Greater Nechryael, dust devils and jellies are <b>task-only</b> here. Peeve stops you otherwise.</li></ul></div>`;
   h += `<div class="so"><b>Krystilia</b> ${mon('Krystilia', 'Map')}<br><small>Edgeville jail, north-east of the bank. She gives Wilderness-only tasks: only kills inside the Wilderness count, and she may give you any monster whatever your combat level. You need Slayer above 1 first (talk to Turael). Her task streak is separate from other masters, but you can't hold both kinds of task at once.</small></div>`;
   h += `<div class="so"><b>Larran's keys</b><br><small>Only drop while you're on a Krystilia task. The chance rises with the monster's combat level, from 1/100 at level 80 to 1/50 at level 350. Slayer monsters give a better chance, and kills in this cave get +15%. Keys always drop when you die.</small><ul><li><b>Small chest</b>, north-east of the Chaos Temple: shallower and safer, but about 30% less loot.${mb(["Larran's small chest"], "Larran's small chest")}</li><li><b>Big chest</b>, on the ship west of the Pirates' Hideout: <span class="wild">deep Wilderness</span>, more loot, can give Dagon'hai robes, and announces your loot to everyone nearby.${mb(["Larran's big chest"], "Larran's big chest")}</li></ul></div>`;
-  h += `<div class="so"><b>Monsters</b> <small>(combat · Wilderness level)</small><br>${DUNG.wsc.map(m => mon(m[0], m[0] + ' ' + m[1]) + sl(m[2]) + (m[3] ? ` <small>wildy ${m[3]}</small>` : '') + (m[4] ? ' <small class="req">task-only</small>' : '')).join('<br>')}</div>`;
+  h += `<div class="so"><b>Monsters</b> <small>(combat · Wilderness level)</small><br>${DUNG.wsc.map(m => mon(m[0], m[0] + ' ' + m[1], WSCB) + sl(m[2]) + (m[3] ? ` <small>wildy ${m[3]}</small>` : '') + (m[4] ? ' <small class="req">task-only</small>' : '')).join('<br>')}</div>`;
   return h + `<p class="more"><a href="${WIKI('Catacombs of Kourend')}" target="_blank" rel="noopener">Catacombs on the wiki</a> · <a href="${WIKI('Wilderness Slayer Cave')}" target="_blank" rel="noopener">Wilderness Slayer Cave on the wiki</a></p></div>`;
 }
 function render(){
@@ -437,6 +439,15 @@ function showMapView(title){
   $('body').style.display = 'none'; $('q').style.display = 'none'; $('here').style.display = 'none'; $('mapv').classList.add('on');
   $('mtitle').textContent = title || ''; $('mapInfo').textContent = 'Loading map…';
 }
+const DSPOT = {};
+async function dungeonSpots(name, box){
+  const [x1, y1, x2, y2] = box.split(',').map(Number), k = name + '|' + box;
+  if (!DSPOT[k]) DSPOT[k] = wbucket(`bucket('locline').select('coordinates').where('page_name','${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}').limit(300).run()`)
+    .then(r => r.flatMap(x => (x.coordinates || []).map(c => { const m = String(c).match(/x:(\d+),y:(\d+)/); return m ? [+m[1], +m[2]] : null; }).filter(Boolean)))
+    .catch(() => { delete DSPOT[k]; return []; });
+  // game y above 6400 is underground; the map draws it at y - 6400
+  return (await DSPOT[k]).filter(([x, y]) => x >= x1 && x <= x2 && y >= y1 && y <= y2).map(([x, y]) => [x, y - 6400, 1, 0]);
+}
 async function openMap(btn){
   const P = btn.place, ds = btn.dataset || {};
   showMapView(P ? P.n : ds.l);
@@ -449,6 +460,8 @@ async function openMap(btn){
     const p = P || findPlace(ds.m.split('|'));
     if (!p || !p.p.length || p.o) { LP.clearLayers(); $('mapInfo').innerHTML = `<div id="mon"></div><p class="warn">The wiki has no spot on the main map for this one: it may be in an instance or a separate area.</p><p><a href="${WIKI(p ? p.n : ds.m.split('|')[0])}" target="_blank" rel="noopener" style="color:var(--gold)">Wiki page</a></p>`; showMonster(p); return; }
     pts = p.p.slice().sort((a, b) => (a[2] || 0) - (b[2] || 0) || fromHere(a[0], a[1]) - fromHere(b[0], b[1])); loc = [P ? P.t : '', p.l || ''].filter(Boolean).join(' · '); openMap.p = p;
+    // opened from the Slayer dungeons tab: pin its spawns inside that dungeon
+    if (ds.box) { const ins = await dungeonSpots(ds.w || p.n, ds.box); if (ins.length) { pts = ins; loc = 'Monster · ' + ds.dn; } }
   }
   LP.clearLayers();
   const lls = pts.slice(0, 40).map(([x, y, u]) => { const ll = g2ll(x, y); L.circleMarker(ll, { radius: 10, color: u ? '#e7b3ff' : '#fff', weight: 3, dashArray: u ? '4 3' : null, fillColor: u ? '#8a3fd4' : '#ff3b2f', fillOpacity: .95 }).addTo(LP); return ll; });
