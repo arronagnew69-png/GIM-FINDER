@@ -74,11 +74,18 @@ body.float.standalone:not(.small) #grip{display:block}
 #mapv{display:none;flex-direction:column;flex:1;min-height:0}
 #mapv.on{display:flex}
 #mapEl{flex:1;min-height:240px;background:#28364a;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
-#mapInfo{max-height:42%;overflow-y:auto;padding:8px 12px;font-size:14px}
+#mapInfo{max-height:55%;overflow-y:auto;padding:8px 12px;font-size:14px}
 #mapInfo h4{margin:2px 0 4px;color:var(--gold);font-size:16px}
 #mapInfo ol{margin:4px 0;padding-left:20px}#mapInfo li{margin:3px 0}
 #mapInfo .warn{color:#e7b3ff}
 .mapbtn{border:1px solid var(--gold);background:#3a2c12;color:var(--gold);border-radius:6px;padding:1px 8px;min-height:30px;font-size:13px;font-weight:700;margin:2px 4px 2px 0}
+.mon{border:1px solid var(--edge);background:var(--panel);border-radius:8px;padding:6px 8px;margin:0 0 8px}
+.mtags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}.mtags span{background:#211b14;border:1px solid var(--edge);border-radius:5px;padding:0 6px;font-size:13px}.mtags b{color:var(--gold)}.mtags .bad{color:var(--red);font-weight:700}
+.mweak{font-size:13px;margin:3px 0}.mweak b{color:#9ad06a}
+.mdef{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:3px 8px}.mdef .lo{color:#9ad06a;font-weight:700}
+.mver{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}.mver button{border:1px solid var(--edge);background:#211b14;border-radius:5px;font-size:12px;padding:1px 7px;min-height:26px}.mver button.on{border-color:var(--gold);color:var(--gold)}
+.mon h4{margin:8px 0 2px!important;font-size:14px!important}
+.mdrop{font-size:13px;margin:4px 0}.mdrop ul{margin:2px 0 0;padding-left:18px}.mdrop li{margin:0!important}.mdrop small{color:var(--mute)}
 .leaflet-popup-content{font:13px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;color:#111}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -405,11 +412,12 @@ async function openMap(btn){
   try { await loadMap(); } catch (e) { $('mapInfo').textContent = 'Could not load the map. Try again.'; return; }
   LMAP.invalidateSize(); LMAP.off('click'); LMAP.getContainer().style.cursor = '';
   let pts = [], loc = '';
+  openMap.p = null;
   if (ds.at) { const [x, y, u, fl] = ds.at.split(',').map(Number); pts = [[x, y, u, fl]]; }
   else {
     const p = P || findPlace(ds.m.split('|'));
-    if (!p || !p.p.length || p.o) { LP.clearLayers(); $('mapInfo').innerHTML = `<p class="warn">The wiki has no spot on the main map for this one: it may be in an instance or a separate area.</p><p><a href="${WIKI(p ? p.n : ds.m.split('|')[0])}" target="_blank" rel="noopener" style="color:var(--gold)">Wiki page</a></p>`; return; }
-    pts = p.p.slice().sort((a, b) => (a[2] || 0) - (b[2] || 0) || fromHere(a[0], a[1]) - fromHere(b[0], b[1])); loc = [P ? P.t : '', p.l || ''].filter(Boolean).join(' · ');
+    if (!p || !p.p.length || p.o) { LP.clearLayers(); $('mapInfo').innerHTML = `<div id="mon"></div><p class="warn">The wiki has no spot on the main map for this one: it may be in an instance or a separate area.</p><p><a href="${WIKI(p ? p.n : ds.m.split('|')[0])}" target="_blank" rel="noopener" style="color:var(--gold)">Wiki page</a></p>`; showMonster(p); return; }
+    pts = p.p.slice().sort((a, b) => (a[2] || 0) - (b[2] || 0) || fromHere(a[0], a[1]) - fromHere(b[0], b[1])); loc = [P ? P.t : '', p.l || ''].filter(Boolean).join(' · '); openMap.p = p;
   }
   LP.clearLayers();
   const lls = pts.slice(0, 40).map(([x, y, u]) => { const ll = g2ll(x, y); L.circleMarker(ll, { radius: 10, color: u ? '#e7b3ff' : '#fff', weight: 3, dashArray: u ? '4 3' : null, fillColor: u ? '#8a3fd4' : '#ff3b2f', fillOpacity: .95 }).addTo(LP); return ll; });
@@ -420,7 +428,7 @@ async function openMap(btn){
   let r = 22; const iv = setInterval(() => { r = r >= 40 ? 14 : r + 2; try { ping.setRadius(r); } catch (e) { clearInterval(iv); } }, 60); setTimeout(() => clearInterval(iv), 4000);
   if (lls.length === 1) LMAP.setView(lls[0], 3); else LMAP.fitBounds(L.latLngBounds(lls).pad(0.3), { maxZoom: 3 });
   const t = nearestTown(x, y);
-  let h = `${loc ? '<p>' + esc(loc) + '</p>' : ''}<h4>How to get there</h4><ol>`;
+  let h = `<div id="mon"></div>${loc ? '<p>' + esc(loc) + '</p>' : ''}<h4>How to get there</h4><ol>`;
   const dh = HERE ? fromHere(x, y) : 9999;
   if (HERE && dh <= 150) {
     h += dh <= 3 ? `<li>You're right there.</li>` : `<li>From you (${esc(HERE.label)}): about <b>${dh} steps ${compass(x - HERE.x, y - HERE.y)}</b> to the pin. Your blue dot is on the map.</li>`;
@@ -432,7 +440,130 @@ async function openMap(btn){
   if (fl) h += '<li>Go upstairs at that spot.</li>';
   if (pts.length > 1) h += `<li>${pts.length} spots in total: the closest to ${HERE ? 'you' : 'Lumbridge'} is pinged.</li>`;
   $('mapInfo').innerHTML = h + '</ol>';
+  showMonster(openMap.p);
 }
+// ---- Monster info: stats, weaknesses and main drops, read live from the OSRS Wiki (cached for a week) ----
+const WAPI = 'https://oldschool.runescape.wiki/api.php?format=json&origin=*&';
+const MON_TTL = 7 * 864e5, MON_V = 1;
+const wbucket = q => fetch(WAPI + 'action=bucket&query=' + encodeURIComponent(q)).then(r => r.json()).then(j => { if (j.error) throw new Error(j.error); return j.bucket || []; });
+const prate = s => { s = String(s || '').replace(/,/g, '').trim(); if (/^always$/i.test(s)) return 1; const m = s.match(/^~?([\d.]+)\s*\/\s*([\d.]+)/); return m ? +m[1] / +m[2] : 0; };
+const qrange = qs => { const n = []; let noted = false; qs.forEach(q => { if (/noted/i.test(q)) noted = true; (String(q).replace(/,/g, '').match(/\d+/g) || []).forEach(x => n.push(+x)); }); if (!n.length) return qs[0]; const lo = Math.min(...n), hi = Math.max(...n); return (lo === hi ? '' + lo : lo + '–' + hi) + (noted ? ' (noted)' : ''); };
+// which wiki section (e.g. "Drops > Tertiary") each DropsLine sits in
+function dropSections(txt){
+  const h = [], m = {};
+  for (const line of txt.split('\n')) {
+    const hm = line.match(/^(={2,5})\s*(.*?)\s*\1\s*$/); if (hm) { h[hm[1].length] = hm[2]; h.length = hm[1].length + 1; continue; }
+    const dm = line.match(/\{\{\s*DropsLine\s*\|(.*)/i); if (!dm) continue;
+    const nm = (dm[1].match(/(?:^|\|)\s*name\s*=\s*([^|}]+)/i) || [])[1]; if (nm) (m[nm.trim()] = m[nm.trim()] || []).push(h.slice(2).filter(Boolean).join(' > '));
+  }
+  return m;
+}
+async function fetchMonster(name){
+  const key = 'mon:' + name.toLowerCase();
+  try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && c.v === MON_V && Date.now() - c.t < MON_TTL) return c.d; } catch (e) {}
+  const rv = await fetch(WAPI + 'action=query&formatversion=2&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=' + encodeURIComponent(name)).then(r => r.json());
+  const pg = rv.query && rv.query.pages && rv.query.pages[0];
+  if (!pg || pg.missing || !pg.revisions) { localStorage.setItem(key, JSON.stringify({ v: MON_V, t: Date.now(), d: null })); return null; }
+  const title = pg.title, T = title.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const [ib, dl] = await Promise.all([
+    wbucket(`bucket('infobox_monster').select('version_anchor','default_version','combat_level','hitpoints','max_hit','attack_style','is_aggressive','poisonous','slayer_level','elemental_weakness','elemental_weakness_percent','stab_defence_bonus','slash_defence_bonus','crush_defence_bonus','magic_defence_bonus','light_range_defence_bonus','standard_range_defence_bonus','heavy_range_defence_bonus','venom_resistance','attribute').where('page_name','${T}').limit(50).run()`),
+    wbucket(`bucket('dropsline').select('item_name','drop_json').where('page_name','${T}').limit(1000).run()`)
+  ]);
+  let d = null;
+  if (ib.length) {
+    const vs = [];
+    ib.forEach(m => {
+      const row = { n: m.version_anchor || '', cb: m.combat_level, hp: m.hitpoints, mh: (m.max_hit || []).join(' / '), st: (m.attack_style || []).join(', '), ag: m.is_aggressive, ps: m.poisonous, sl: m.slayer_level, ew: m.elemental_weakness, ewp: m.elemental_weakness_percent,
+        def: [m.stab_defence_bonus, m.slash_defence_bonus, m.crush_defence_bonus, m.magic_defence_bonus, m.light_range_defence_bonus, m.standard_range_defence_bonus, m.heavy_range_defence_bonus], at: (m.attribute || []).join(', ') };
+      const sig = JSON.stringify(Object.assign({}, row, { n: '' }));
+      if (vs.some(v => v.sig === sig)) return; row.sig = sig;
+      if (m.default_version === '' || m.default_version === true) vs.unshift(row); else vs.push(row);
+    });
+    d = { title, v: vs, drops: summariseDrops(dl, dropSections(pg.revisions[0].slots.main.content)) };
+  }
+  try { localStorage.setItem(key, JSON.stringify({ v: MON_V, t: Date.now(), d })); } catch (e) {}
+  return d;
+}
+function summariseDrops(list, sec){
+  const used = {}, rows = [];
+  for (const r of list) {
+    let j; try { j = JSON.parse(r.drop_json); } catch (e) { continue; }
+    if (j['Drop type'] !== 'combat') continue;
+    const it = r.item_name || j['Dropped item']; if (!it || it === 'Nothing' || /^Blighted /.test(it)) continue;
+    const ss = sec[it]; let s = null; if (ss) { const i = used[it] || 0; s = ss[Math.min(i, ss.length - 1)]; used[it] = i + 1; }
+    rows.push({ it, rate: j.Rarity, q: j['Drop Quantity'], val: +j['Drop Value'] || 0, alt: !!j['Alt Rarity'], s, an: (j['Dropped from'] || '').split('#')[1] || '' });
+  }
+  // pages with a table per version (normal / Catacombs / Wilderness Slayer Cave, Drop table 1 / 2): use the normal one
+  const ans = [...new Set(rows.map(x => x.an))];
+  const an = ans.includes('') ? '' : (ans.find(a => !/wilderness|catacomb|chasm|superior|task|instance/i.test(a)) ?? ans[0]);
+  const keep = rows.filter(x => x.an === an);
+  const by = {};
+  for (const x of keep) {
+    const ter = (x.s && /tertiary/i.test(x.s)) || (!x.s && /^Clue scroll/.test(x.it)), k = x.it + (ter ? '|t' : '|m'), p = prate(x.rate), b = by[k];
+    if (!b) by[k] = { n: x.it, r: x.rate, qs: [x.q], val: x.val, p, s: x.s, ter, alt: x.alt, cnt: 1 };
+    else if (!ter) { b.p += p; b.cnt++; b.qs.push(x.q); if (!b.s) b.s = x.s; }
+    else if (p > b.p) Object.assign(b, { r: x.rate, qs: [x.q], p });
+  }
+  const L = Object.values(by);
+  L.forEach(x => { if (x.cnt > 1) x.r = x.p >= 1 ? 'Always' : '1/' + (+(1 / x.p).toFixed(1)); x.q = qrange(x.qs); x.p = Math.min(x.p, 1); });
+  const main = L.filter(x => !x.ter), rest = main.filter(x => x.p < 1);
+  const c = rest.slice().sort((a, b) => b.p - a.p).slice(0, 6), cs = new Set(c.map(x => x.n));
+  const mapped = main.some(x => x.s);
+  const r = rest.filter(x => (x.s || !mapped) && !(x.alt && !x.s) && !cs.has(x.n) && x.p > 0 && x.p <= 1 / 64)
+    .sort((a, b) => (/unique|rare/i.test(b.s || '') - /unique|rare/i.test(a.s || '')) || b.val - a.val || b.p - a.p).slice(0, 4);
+  const f = x => [x.n, x.r, x.q];
+  return { a: main.filter(x => x.p >= 1).map(f), c: c.map(f), r: r.map(f), cl: L.filter(x => x.ter && /^Clue scroll \(/.test(x.n)).map(x => [x.n.replace(/Clue scroll \((.*)\)/, '$1'), x.r]), n: L.length };
+}
+function monStats(v){
+  const [st, sl, cr, mg, rl, rs, rh] = v.def.map(x => x == null ? null : +x);
+  const rmin = Math.min(...[rl, rs, rh].filter(x => x != null));
+  const rlab = rl === rs && rs === rh ? 'Ranged' : 'Ranged (' + (rmin === rl ? 'darts, knives' : rmin === rs ? 'arrows' : 'bolts') + ')';
+  const defs = [['Stab', st], ['Slash', sl], ['Crush', cr], ['Magic', mg], [rlab, isFinite(rmin) ? rmin : null]].filter(d => d[1] != null);
+  const lo = Math.min(...defs.map(d => d[1]));
+  const tags = [`Combat <b>${esc(v.cb ?? '?')}</b>`, `HP <b>${esc(v.hp ?? '?')}</b>`, v.mh ? `Max hit <b>${esc(v.mh)}</b>` : '', v.st ? esc(v.st) : '',
+    /^yes/i.test(v.ag || '') ? '<span class="bad">Aggressive</span>' : '', /^yes/i.test(v.ps || '') ? '<span class="bad">Poisonous</span>' : '', v.sl > 1 ? `<span class="req">Slayer ${esc(v.sl)}</span>` : ''].filter(Boolean);
+  const weak = [];
+  if (v.ew) weak.push(`<b>${esc(v.ew)} spells</b> (+${esc(v.ewp || 0)}% damage)`);
+  if (defs.length && defs.some(d => d[1] !== lo)) weak.push('<b>' + defs.filter(d => d[1] === lo).map(d => esc(d[0])).join(' / ') + '</b> (lowest defence)');
+  return `<div class="mtags">${tags.map(t => `<span>${t}</span>`).join('')}</div>`
+    + (weak.length ? `<div class="mweak">Weak to: ${weak.join(' · ')}</div>` : '')
+    + (defs.length ? `<div class="mdef">Defence: ${defs.map(d => `<span${d[1] === lo && defs.some(e => e[1] !== lo) ? ' class="lo"' : ''}>${esc(d[0])} ${d[1]}</span>`).join('')}</div>` : '')
+    + (v.at ? `<div class="mdef">Type: ${esc(v.at)}</div>` : '');
+}
+function monDrops(d, title){
+  const it = x => `<li>${matLink(x[0])}${x[2] && x[2] !== '1' ? ' ×' + esc(x[2]) : ''} <small>${esc(x[1])}</small></li>`;
+  let h = '';
+  if (d.a.length) h += `<div class="mdrop"><span class="ty grab">Always</span>${d.a.map(x => matLink(x[0]) + (x[2] && x[2] !== '1' ? ' ×' + esc(x[2]) : '')).join(', ')}</div>`;
+  if (d.c.length) h += `<div class="mdrop"><span class="ty make">Common</span><ul>${d.c.map(it).join('')}</ul></div>`;
+  if (d.r.length) h += `<div class="mdrop"><span class="ty drop">Rare</span><ul>${d.r.map(it).join('')}</ul></div>`;
+  if (d.cl.length) h += `<div class="mdrop"><span class="ty reward">Clue</span>${d.cl.map(c => esc(c[0]) + ' <small>' + esc(c[1]) + '</small>').join(', ')}</div>`;
+  if (!h) h = '<p class="hint">No drops listed.</p>';
+  return h + `<p class="more"><a href="${WIKI(title)}#Drops" target="_blank" rel="noopener">Full drop table on the wiki</a></p>`;
+}
+let monTok = 0;
+async function showMonster(p){
+  const box = $('mon'); if (!box || !p) return;
+  const tok = ++monTok;
+  if (!/^(Monster|NPC)$/.test(p.t || '')) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="hint">Loading stats and drops…</p>';
+  let d = null;
+  const names = [p.n, p.n.replace(/\s*\(.*\)\s*$/, '')].filter((x, i, a) => a.indexOf(x) === i);
+  try { for (const n of names) { d = await fetchMonster(n); if (d) break; } } catch (e) { if (tok === monTok) box.innerHTML = '<p class="hint">Could not load stats from the wiki. Check your internet and try again.</p>'; return; }
+  if (tok !== monTok || !$('mon')) return;
+  if (!d) { box.innerHTML = ''; return; }
+  let vi = 0;
+  const draw = () => {
+    box.innerHTML = `<div class="mon">${d.v.length > 1 ? `<div class="mver">${d.v.map((v, i) => `<button data-mv="${i}"${i === vi ? ' class="on"' : ''}>${esc(!v.n || /^\d+$/.test(v.n) ? 'Lvl ' + v.cb : v.n)}</button>`).join('')}</div>` : ''}${monStats(d.v[vi])}<h4>Main drops</h4>${monDrops(d.drops, d.title)}</div>`;
+  };
+  draw();
+  box.onclick = e => { const b = e.target.closest('[data-mv]'); if (b) { vi = +b.dataset.mv; draw(); } };
+}
+// tapping a drop opens that item's card
+$('mapInfo').addEventListener('click', e => {
+  const mt = e.target.closest('[data-item]'); if (!mt) return;
+  e.preventDefault(); $('mback').click(); (render.stack = render.stack || []).push(sel); sel = IT[+mt.dataset.item]; render(); $('body').scrollTop = 0;
+});
+
 $('mback').onclick = () => { if (LMAP) { LMAP.off('click'); LMAP.getContainer().style.cursor = ''; } $('mapv').classList.remove('on'); $('body').style.display = ''; $('q').style.display = ''; $('here').style.display = ''; };
 $('mini').onclick = shrink;
 
