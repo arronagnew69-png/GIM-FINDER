@@ -1,5 +1,5 @@
 {
-"version": "2026.12.16.0930",
+"version": "2026.12.16.0945",
 "files": {
 "app/config.json": "5b172f59e44f9188dc13f872d15c63d11ff959e8f99a3c43c2a90867742633aa",
 "app/icon.ico": "3cd3b65585cc6a22859d76d6d939630e7d3ea2acbd35ff4926b0ad6c29a61f9f",
@@ -15,7 +15,7 @@
 "content/icons6.webp": "ce8fe22c29ac8fc25f63b68401fb47dd1cb97447b21a0cb07c95b88abb92619d",
 "content/icons7.webp": "e53c44680aca17c7521c8e3751d6da8d8506a9ad2531acf462caf002bd5b2c88",
 "content/icons8.webp": "7faf8618f4bdfc9ccc7b3f56f28442927e203851cc1907810f222f4887191d3b",
-"content/index.html": "3a1e03eaa25ec2c4482691f6dcadb9cb387f0960631b7c1224277c542e5daaa2",
+"content/index.html": "3b34955ca492993b21c44923db7d6c04ac2ccaead0873cb601c051ebbcdf4605",
 "content/items.json": "a6eacfad7021d5ed5d1c0988a4fa145b35446c753c373457a2305f73fb1b99b0",
 "content/map/0/0_0.webp": "50a2d571c5ac47bad5b726f4f1b7ab8726e50ae914a1a6db108a0452a5601630",
 "content/map/0/0_1.webp": "e037689a4f1f463ecf73210fc484864c2ee3c55f8d816934021efb650b8d177c",
@@ -334,6 +334,7 @@
 "content/map/2/9_7.webp": "7004c33c07980d678f0559d2e48346f9bba6d8a0094c4844ce56dab10ce966c8",
 "content/map/2/9_8.webp": "083a842abf844ebcce33e5e5c21ffbdde227408b263f129293c6c6690550aa0b",
 "content/map/2/9_9.webp": "69379ddcc76554b11f5368f9cc11b101584226cdc42d297b7a8f2e3708e7691b",
-"content/places.json": "8bb45125112cc1fdfa430b9270876f4311f754cce8d3513c6920ccb53faecdd9"
+"content/places.json": "8bb45125112cc1fdfa430b9270876f4311f754cce8d3513c6920ccb53faecdd9",
+"content/entrances.json": "bf460598dafff6b82dcd0c07e6135bd389156d8ea2cbb2adbd29045ac9702df1"
 }
 }

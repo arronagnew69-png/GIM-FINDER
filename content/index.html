@@ -73,7 +73,7 @@ body.float.standalone:not(.small) #grip{display:block}
 .setup button{border:2px solid var(--gold);background:#3a2c12;color:var(--gold);border-radius:8px;padding:8px 14px;min-height:44px;font-weight:700;margin-top:6px}
 #mapv{display:none;flex-direction:column;flex:1;min-height:0}
 #mapv.on{display:flex}
-#dmapEl{display:none;flex:1;min-height:240px;background:#000;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}.dlab{white-space:nowrap;font:700 11px/1.1 "Atkinson Hyperlegible",system-ui,sans-serif;color:#ffe6a8;text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 0 #000;transform:translate(-50%,-50%);display:inline-block;pointer-events:none}.dlab.on{color:#ff6a55;font-size:13px}#mapEl{flex:1;min-height:240px;background:#28364a;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.dtip{font:700 12px/1.2 "Atkinson Hyperlegible",system-ui,sans-serif;background:#1b1611;color:#ffb83f;border:1px solid #ffb83f;border-radius:5px;padding:1px 6px}#mapEl{flex:1;min-height:240px;background:#28364a;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
 #mapInfo{max-height:55%;overflow-y:auto;padding:8px 12px;font-size:14px}
 #mapInfo h4{margin:2px 0 4px;color:var(--gold);font-size:16px}
 #mapInfo ol{margin:4px 0;padding-left:20px}#mapInfo li{margin:3px 0}
@@ -95,7 +95,7 @@ body.float.standalone:not(.small) #grip{display:block}
  <input id="q" type="search" placeholder="Item or place, e.g. iron bar, Zaff" autocomplete="off" aria-label="Search items and places">
  <div id="here"></div>
  <div id="body"><p class="hint">Loading items…</p></div>
- <div id="mapv"><div class="bar" style="app-region:no-drag;-webkit-app-region:no-drag"><button id="mback">← Back</button><b id="mtitle" style="font-size:14px"></b></div><div id="mapEl"></div><div id="dmapEl"></div><div id="mapInfo"></div></div>
+ <div id="mapv"><div class="bar" style="app-region:no-drag;-webkit-app-region:no-drag"><button id="mback">← Back</button><b id="mtitle" style="font-size:14px"></b></div><div id="mapEl"></div><div id="mapInfo"></div></div>
 </div>
 
 <script type="module">
@@ -188,7 +188,7 @@ const DUNG = {
     ['Greater demon', '104', 1, '29–32'], ['Abyssal demon', '124', 85, '29–33', 1], ['Bandit', '130', 1, ''], ['Hellhound', '136', 1, '21–24'], ['Black demon', '188', 1, '24–27'], ['Greater Nechryael', '200', 80, '22–25', 1], ['Black dragon', '247', 1, '30–32']]
 };
 function dungeonsTab(){
-  const CATB = 'data-box="1580,9980,1770,10120" data-dn="Catacombs of Kourend" data-dg="cat"', WSCB = 'data-box="3320,10020,3480,10180" data-dn="Wilderness Slayer Cave" data-dg="wsc"';
+  const CATB = 'data-box="1580,9980,1770,10120" data-dn="Catacombs of Kourend"', WSCB = 'data-box="3320,10020,3480,10180" data-dn="Wilderness Slayer Cave"';
   const WPAGE = { Skeleton: 'Skeleton (Catacombs of Kourend)', Cyclops: 'Cyclops (Catacombs of Kourend)' };
   const mon = (n, label, at) => `<button class="mapbtn" data-m="${esc(n)}" data-l="${esc(n)}"${at ? ' ' + at + (at === CATB && WPAGE[n] ? ` data-w="${esc(WPAGE[n])}"` : '') : ''}>${esc(label || n)}</button>`;
   const sl = l => l > 1 ? ` <span class="req">Slayer ${l}</span>` : '';
@@ -439,54 +439,60 @@ function showMapView(title){
   $('body').style.display = 'none'; $('q').style.display = 'none'; $('here').style.display = 'none'; $('mapv').classList.add('on');
   $('mtitle').textContent = title || ''; $('mapInfo').textContent = 'Loading map…';
 }
-// ---- dungeon maps: the wiki's own map of the dungeon (like the in-game one), with monster names at their spawns ----
-const WMAP_TILES = 'https://maps.runescape.wiki/osrs/versions/2026-11-25_b/tiles/rendered/';
-const DGEO = {
-  cat: { n: 'Catacombs of Kourend', mapid: 32, box: '1580,9980,1770,10120', ent: { x: 1639, y: 3674, t: 'Search the statue of King Rada I in the Kourend Castle courtyard.' } },
-  wsc: { n: 'Wilderness Slayer Cave', mapid: 26, box: '3320,10020,3480,10180', ent: { x: 3260, y: 3664, t: "Level 18 Wilderness entrance, west of Larran's small chest. Wilderness: other players can attack you." } }
-};
-let DMAP = null, DLAY = null, DMAPID = null;
-const dll = (x, y) => [y + 0.5, x + 0.5];
-// group spawn points into areas so each area gets one name label
-function spawnAreas(pts){
-  const areas = [];
-  pts.forEach(([x, y]) => { const a = areas.find(a => Math.abs(a.x - x) <= 14 && Math.abs(a.y - y) <= 14); if (a) { a.p.push([x, y]); a.x = a.p.reduce((s, q) => s + q[0], 0) / a.p.length; a.y = a.p.reduce((s, q) => s + q[1], 0) / a.p.length; } else areas.push({ x, y, p: [[x, y]] }); });
-  return areas;
-}
-async function openDungeonMap(ds){
-  const g = DGEO[ds.dg], name = ds.m.split('|')[0], tok = openDungeonMap.t = (openDungeonMap.t || 0) + 1;
-  $('mapEl').style.display = 'none'; $('dmapEl').style.display = 'block';
-  try { if (!window.L) await addScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); } catch (e) { $('mapInfo').textContent = 'Could not load the map. Try again.'; return; }
-  if (!DMAP) {
-    DMAP = L.map('dmapEl', { crs: L.CRS.Simple, minZoom: 0, maxZoom: 4, zoomSnap: 0.5, attributionControl: false });
-    DLAY = L.layerGroup().addTo(DMAP);
+// ---- underground spawns are pinned at their dungeon's way in on the surface map ----
+// entrances.json: every surface→underground transport (from the RuneLite Shortest Path plugin's transport list)
+let ENTR = null, UPL = null;
+function loadEntr(){ if (!loadEntr.p) loadEntr.p = fetch('entrances.json').then(r => r.json()).then(d => { ENTR = d; }).catch(() => { loadEntr.p = null; }); return loadEntr.p; }
+const DNAME_FIX = { Edgeville: 'Edgeville Dungeon', Taverley: 'Taverley Dungeon', Entrana: 'Entrana Dungeon', Yanille: 'Yanille Agility Dungeon', 'Slayer Cave': 'Fremennik Slayer Dungeon', 'Wilderness': 'Wilderness dungeon', 'Iorwerth Dungeon entrance': 'Iorwerth Dungeon', 'Neypotzli entrance': 'Neypotzli' };
+// [name, x1, y1, x2, y2, fixed way in] for dungeons the automatic match gets wrong
+const DBOX = [['Catacombs of Kourend', 1580, 9980, 1770, 10120], ['Wilderness Slayer Cave', 3320, 10020, 3480, 10180],
+  ['Asgarnian Ice Dungeon', 2980, 9530, 3075, 9600, { x: 3008, y: 3150, act: 'Climb-down Trapdoor (Port Sarim)' }]];
+const tidy = n => n && n.replace(/\s+(entrances?|mine)$/i, '');
+const GENERIC = /^(edgeville|varrock|taverley|lumbridge|falador|entrances|inside|surface entrance|underground tunnels|shortcut|basement|burthorpe|yanille|port sarim|karamja|east ardougne|west ardougne|darkmeyer|slepe|shayzien|nardah|sophanem|hemenster|entrana|jatizso|weiss|miscellania|fossil island|mort myre|digsite|meyerditch|the hollows|middle passage|northern passage|upper passage)$/i;
+// real (game) coords of an underground spot → the cheapest way out to the surface: walk (straight-line tiles) to a
+// transport's landing spot, take it, repeat. A transport whose area name matches the dungeon's name gets a head start.
+const SKIPW = /^(dungeon|cave|caves|cavern|entrance|entrances|the|and|of|level|lair|mine|basement)$/;
+const words = s => (s || '').toLowerCase().replace(/[^a-z' ]/g, ' ').split(' ').filter(w => w.length > 3 && !SKIPW.test(w)).map(w => w.replace(/'s$|s$/, ''));
+function entryFor(xr, yr, dn){
+  const T = ENTR.t, n = T.length, cost = new Float64Array(n).fill(1e9), done = new Uint8Array(n);
+  const dw = new Set(words(dn)), bonus = T.map(t => words(ENTR.n[t[5]]).some(w => dw.has(w)) ? 60 : 0);
+  for (let i = 0; i < n; i++) { const d = cheb(T[i][3], T[i][4], xr, yr); if (d <= 200) cost[i] = d; }
+  let best = null, bc = 1e9;
+  for (;;) {
+    let k = -1, kc = 1e9; for (let i = 0; i < n; i++) if (!done[i] && cost[i] < kc) { kc = cost[i]; k = i; }
+    if (k < 0 || kc >= bc + 60) break;
+    done[k] = 1; const t = T[k];
+    if (t[1] < 4200) { if (t[1] < 2100) continue; const c = kc - bonus[k]; if (c < bc) { bc = c; best = t; } continue; }
+    for (let i = 0; i < n; i++) if (!done[i]) { const d = cheb(T[i][3], T[i][4], t[0], t[1]); if (d <= 200 && kc + d < cost[i]) cost[i] = kc + d; }
   }
-  if (DMAPID !== g.mapid) {
-    DMAP.eachLayer(l => { if (l instanceof L.TileLayer) DMAP.removeLayer(l); });
-    const T = L.TileLayer.extend({ getTileUrl: c => `${WMAP_TILES}${g.mapid}/${c.z}/0_${c.x}_${-c.y - 1}.png` });
-    new T('', { tileSize: 256, minNativeZoom: 0, maxNativeZoom: 3, minZoom: 0, maxZoom: 4, noWrap: true, errorTileUrl: '' }).addTo(DMAP);
-    DMAPID = g.mapid;
-  }
-  DMAP.invalidateSize(); DLAY.clearLayers();
-  const [x1, y1, x2, y2] = g.box.split(',').map(Number);
-  DMAP.fitBounds([dll(x1, y1), dll(x2, y2)]);
-  $('mapInfo').innerHTML = `<div id="mon"></div><div id="dwhere"><p>Inside the <b>${esc(g.n)}</b>. Loading spawns…</p></div>`;
-  showMonster(openMap.p);
-  const list = ds.dg === 'cat' ? [...new Set(Object.values(DUNG.cat).flat().map(m => m[0]))] : DUNG.wsc.map(m => m[0]);
-  const WP = { Skeleton: 'Skeleton (Catacombs of Kourend)', Cyclops: 'Cyclops (Catacombs of Kourend)' };
-  const page = n => ds.dg === 'cat' && WP[n] ? WP[n] : n;
-  const all = await Promise.all(list.map(async n => [n, await dungeonSpots(page(n), g.box)]));
-  if (tok !== openDungeonMap.t || $('dmapEl').style.display !== 'block') return;
-  const mine = (all.find(a => a[0] === name) || [name, await dungeonSpots(ds.w || name, g.box)])[1];
-  all.forEach(([n, pts]) => { if (n === name) return; spawnAreas(pts.map(p => [p[0], p[1] + 6400])).forEach(a => L.marker(dll(a.x, a.y), { icon: L.divIcon({ className: '', html: `<span class="dlab">${esc(n)}</span>`, iconSize: [0, 0] }), interactive: false }).addTo(DLAY)); });
-  const real = mine.map(p => [p[0], p[1] + 6400]);
-  real.forEach(([x, y]) => L.circleMarker(dll(x, y), { radius: 6, color: '#fff', weight: 2, fillColor: '#ff3b2f', fillOpacity: .95 }).addTo(DLAY));
-  const areas = spawnAreas(real);
-  areas.forEach(a => L.marker(dll(a.x, a.y + 4), { icon: L.divIcon({ className: '', html: `<span class="dlab on">${esc(name)}</span>`, iconSize: [0, 0] }), interactive: false }).addTo(DLAY));
-  if (real.length) DMAP.fitBounds(L.latLngBounds(real.map(([x, y]) => dll(x, y))).pad(0.6), { maxZoom: 3 });
-  if ($('dwhere')) $('dwhere').innerHTML = `<h4>Where in the ${esc(g.n)}</h4><ol><li>${real.length ? `${real.length} spawn spots (red), in ${areas.length} area${areas.length > 1 ? 's' : ''}. Gold names are the other monsters, so you can find your way.` : 'The wiki has no spawn spots for it in here.'}</li><li>Way in: ${esc(g.ent.t)} <button class="mapbtn" data-at="${g.ent.x},${g.ent.y},0,0" data-l="${esc(g.n)} entrance">World map</button></li></ol>`;
+  return best && { x: best[0], y: best[1], sec: ENTR.n[best[5]], act: best[6] };
 }
-$('mapInfo').addEventListener('click', e => { const b = e.target.closest('[data-at]'); if (b) { e.preventDefault(); openMap(b); } });
+const dbox = (sx, sy) => DBOX.find(b => sx >= b[1] && sx <= b[3] && sy + 6400 >= b[2] && sy + 6400 <= b[4]);
+function dungeonName(sx, sy){
+  const b = dbox(sx, sy); if (b) return b[0];
+  if (!UPL) UPL = PL.filter(p => p.t === 'Place' && p.p.some(q => q[2]));
+  let best = null, bd = 41;
+  for (const p of UPL) for (const q of p.p) if (q[2]) { const d = cheb(q[0], q[1], sx, sy); if (d < bd) { bd = d; best = p; } }
+  return best ? tidy(best.n) : null;
+}
+function entryName(e){
+  const n = tidy(DNAME_FIX[e.sec] || e.sec);
+  if (!n || GENERIC.test(n)) { if (/^(Edgeville|Taverley)$/.test(e.sec)) return n; const t = nearestTown(e.x, e.y); return t ? 'Dungeon near ' + t.n : 'Dungeon'; }
+  return n;
+}
+async function toEntrances(pts){
+  if (!pts.some(q => q[2])) return pts;
+  await loadEntr(); if (!ENTR) return pts;
+  const out = [], by = new Map();
+  for (const q of pts) {
+    if (!q[2]) { out.push(q); continue; }
+    const dn = dungeonName(q[0], q[1]), bx = dbox(q[0], q[1]), e = bx && bx[5] || entryFor(q[0], q[1] + 6400, dn); if (!e) { out.push(q); continue; }
+    const k = Math.round(e.x / 6) + ',' + Math.round(e.y / 6);
+    if (!by.has(k)) { const o = [e.x, e.y, 0, 0]; o.dn = dn || entryName(e); o.act = e.act; o.n = 0; by.set(k, o); out.push(o); }
+    by.get(k).n++;
+  }
+  return out.sort((a, b) => (a[2] || 0) - (b[2] || 0) || fromHere(a[0], a[1]) - fromHere(b[0], b[1]));
+}
 const DSPOT = {};
 async function dungeonSpots(name, box){
   const [x1, y1, x2, y2] = box.split(',').map(Number), k = name + '|' + box;
@@ -499,8 +505,6 @@ async function dungeonSpots(name, box){
 async function openMap(btn){
   const P = btn.place, ds = btn.dataset || {};
   showMapView(P ? P.n : ds.l);
-  $('dmapEl').style.display = 'none'; $('mapEl').style.display = '';
-  if (ds.dg && DGEO[ds.dg]) { openMap.p = findPlace(ds.m.split('|')); return openDungeonMap(ds); }
   try { await loadMap(); } catch (e) { $('mapInfo').textContent = 'Could not load the map. Try again.'; return; }
   LMAP.invalidateSize(); LMAP.off('click'); LMAP.getContainer().style.cursor = '';
   let pts = [], loc = '';
@@ -512,9 +516,11 @@ async function openMap(btn){
     pts = p.p.slice().sort((a, b) => (a[2] || 0) - (b[2] || 0) || fromHere(a[0], a[1]) - fromHere(b[0], b[1])); loc = [P ? P.t : '', p.l || ''].filter(Boolean).join(' · '); openMap.p = p;
     // opened from the Slayer dungeons tab: pin its spawns inside that dungeon
     if (ds.box) { const ins = await dungeonSpots(ds.w || p.n, ds.box); if (ins.length) { pts = ins; loc = 'Monster · ' + ds.dn; } }
+    if (p.t === 'Monster' || p.t === 'NPC') pts = await toEntrances(pts);
   }
   LP.clearLayers();
-  const lls = pts.slice(0, 40).map(([x, y, u]) => { const ll = g2ll(x, y); L.circleMarker(ll, { radius: 10, color: u ? '#e7b3ff' : '#fff', weight: 3, dashArray: u ? '4 3' : null, fillColor: u ? '#8a3fd4' : '#ff3b2f', fillOpacity: .95 }).addTo(LP); return ll; });
+  let di = 0; pts.forEach(q => { if (q.dn) q.i = di++; });
+  const lls = pts.slice(0, 40).map(q => { const [x, y, u] = q, ll = g2ll(x, y); const m = L.circleMarker(ll, { radius: 10, color: u ? '#e7b3ff' : '#fff', weight: 3, dashArray: u ? '4 3' : null, fillColor: u ? '#8a3fd4' : '#ff3b2f', fillOpacity: .95 }).addTo(LP); if (q.dn) m.bindTooltip(esc(q.dn), { permanent: q.i < 4, direction: 'top', offset: [0, -10], className: 'dtip' }); return ll; });
   const [x, y, u, fl] = pts[0];
   const downs = u ? waysDown(x, y) : [];
   downs.forEach(o => { const ll = g2ll(o.q[0], o.q[1]); L.circleMarker(ll, { radius: 10, color: '#1b1611', weight: 3, fillColor: '#ffb83f', fillOpacity: 1 }).addTo(LP).bindPopup('Way down: ' + esc(o.e.n)); lls.push(ll); });
@@ -530,9 +536,10 @@ async function openMap(btn){
     h += `<li>${TOWNS.tips[t.n] ? 'Get to <b>' + esc(t.n) + '</b>: ' + esc(TOWNS.tips[t.n]) : 'Head to <b>' + esc(t.n) + '</b>.'}</li>`;
     h += t.d <= 12 ? `<li>It's right in ${esc(t.n)}.</li>` : `<li>Then about <b>${t.d} steps ${compass(x - t.tx, y - t.ty)}</b> to the pin.</li>`;
   }
+  if (pts[0].dn) h += `<li>It's inside <b>${esc(pts[0].dn)}</b>${pts[0].n > 1 ? ' (' + pts[0].n + ' spawns)' : ''}. The pin is the way in: <b>${esc(pts[0].act)}</b>.</li>`;
   if (u) h += `<li class="warn">It's underground.${downs.length ? ' Way down (gold pin): <b>' + downs.map(o => esc(o.e.n)).join('</b> or <b>') + '</b>.' : ' Look for a ladder, trapdoor or cave entrance by the pin.'}</li>`;
   if (fl) h += '<li>Go upstairs at that spot.</li>';
-  if (pts.length > 1) h += `<li>${pts.length} spots in total: the closest to ${HERE ? 'you' : 'Lumbridge'} is pinged.</li>`;
+  if (pts.length > 1) h += `<li>${pts.length} ${pts.some(q => q.dn) ? 'places (dungeon entrances count as one)' : 'spots'} in total: the closest to ${HERE ? 'you' : 'Lumbridge'} is pinged.</li>`;
   $('mapInfo').innerHTML = h + '</ol>';
   showMonster(openMap.p);
 }
