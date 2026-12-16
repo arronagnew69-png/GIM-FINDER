@@ -64,7 +64,16 @@ body.float.standalone:not(.small) #grip{display:block}
 .so small,.so li{color:var(--mute);font-size:13px}
 .so ul{margin:4px 0 0;padding-left:18px}
 .so b{color:var(--ink)}
-.wild{color:var(--red);font-weight:700}.slh{display:flex;align-items:center;gap:8px}.slh img{image-rendering:pixelated;flex:none}.sltabs{margin:4px 0 8px}#slay select,#slQ{width:100%;margin:4px 0 6px;padding:6px;background:var(--bg);color:inherit;border:1px solid var(--edge);border-radius:6px;font:inherit}#slL{max-height:220px;overflow-y:auto}#slL button.on{outline:2px solid var(--gold)}
+.wild{color:var(--red);font-weight:700}.slh{display:flex;align-items:center;gap:8px}.slh img{image-rendering:pixelated;flex:none}.sltabs{margin:4px 0 8px}#slay select,#slQ{padding:6px 8px;background:var(--bg);color:inherit;border:1px solid var(--edge);border-radius:6px;font:inherit}#slQ{width:100%;box-sizing:border-box;margin:4px 0}
+.slbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.slbar .mver{margin:0}.slbar select{flex:1;min-width:120px}#slLv,#slMi{margin:4px 0;font-size:12px}
+.slrf{border:1px solid var(--edge);background:var(--panel);color:var(--gold);border-radius:5px;padding:0 6px;font-size:13px;line-height:18px;cursor:pointer}
+#slL{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px;max-height:240px;overflow-y:auto;padding:1px}
+#slL button{display:flex;align-items:center;gap:5px;text-align:left;border:1px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:5px;padding:4px 6px;font-size:12.5px;line-height:1.2;min-height:28px;cursor:pointer}
+#slL button::before,.sllg i{content:'';width:8px;height:8px;border-radius:50%;flex:none;background:var(--gold);display:inline-block}
+#slL button.d::before,.sllg i.d{background:var(--green)}#slL button.b::before,.sllg i.b{background:var(--red)}#slL button.l::before,.sllg i.l{background:var(--mute)}#slL button.l{color:var(--mute)}
+#slL button:hover,#slL button.on{border-color:var(--gold)}.sllg{font-size:11px;color:var(--mute);margin:2px 0 4px;display:flex;gap:5px;align-items:center}.sllg i{margin-left:6px}.sllg i:first-child{margin-left:0}
+#slC .so{border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--panel)}#slC h5{margin:8px 0 2px;font-size:13px}#slC ol,#slC ul{margin:2px 0;padding-left:18px}#slC p{margin:3px 0}
+.slx{float:right;margin:-2px -4px 0 6px;border:0;background:none;color:var(--mute);font-size:12px;cursor:pointer}
 .so a,.more a{color:var(--gold)}
 .more{color:var(--mute);font-size:13px;margin-top:6px}
 .setup{padding:14px}
@@ -872,29 +881,28 @@ const tierFor = lv => (MELEE_T.find(t => lv >= t[0]) || MELEE_T[6])[1];
 function slayerTab(){
   const pl = slGet('sl-player', SL_PLAYERS[0]), mi = slGet('sl-master', 0), m = MASTERS[mi] || MASTERS[0];
   let h = slHead('task') + `<p class="hint">Pick your master and task. Rated for an ironman's account (supplies, unlocks, points), not XP.</p>`;
-  h += `<div class="mver">${SL_PLAYERS.map(p => `<button data-slp="${esc(p)}"${p === pl ? ' class="on"' : ''}>${esc(p)}</button>`).join('')}</div><p id="slLv" class="hint">Reading hiscores…</p>`;
-  h += `<label class="hint">Master <select id="slM">${MASTERS.map((x, i) => `<option value="${i}"${i === mi ? ' selected' : ''}>${esc(x[0])}${x[2] ? ' (combat ' + x[2] + ')' : ''}</option>`).join('')}</select></label>`;
-  h += `<p class="hint" id="slMi">${m[3] ? 'Needs ' + esc(m[3]) + '. ' : ''}${m[4]} points a task. Block costs ${m[5]} points, skip costs 30.</p>`;
-  h += `<div id="slT"><p class="hint">Loading ${esc(m[0])}'s tasks from the wiki…</p></div><div id="slC"></div></div>`;
+  h += `<div class="slbar"><div class="mver">${SL_PLAYERS.map(p => `<button data-slp="${esc(p)}"${p === pl ? ' class="on"' : ''}>${esc(p)}</button>`).join('')}</div><select id="slM" aria-label="Slayer master">${MASTERS.map((x, i) => `<option value="${i}"${i === mi ? ' selected' : ''}>${esc(x[0])}${x[2] ? ' (combat ' + x[2] + ')' : ''}</option>`).join('')}</select></div><p id="slLv" class="hint">Reading hiscores…</p>`;
+  h += `<p class="hint" id="slMi">${m[3] ? 'Needs ' + esc(m[3]) + '. ' : ''}${m[4]} pts a task · block ${m[5]} · skip 30</p>`;
+  h += `<div id="slC"></div><div id="slT"><p class="hint">Loading ${esc(m[0])}'s tasks from the wiki…</p></div></div>`;
   return h;
 }
 async function slInit(){
   if (!$('slay')) return;
   const pl = slGet('sl-player', SL_PLAYERS[0]), mi = slGet('sl-master', 0), m = MASTERS[mi] || MASTERS[0];
-  slLevels(pl).then(l => { slInit.l = l; if ($('slLv')) $('slLv').innerHTML = `<b>${esc(pl)}</b>: combat ${l.Combat} · Slayer ${l.Slayer} · Attack ${l.Attack} · Strength ${l.Strength} · Defence ${l.Defence} · Ranged ${l.Ranged} · Magic ${l.Magic} · Prayer ${l.Prayer} <button class="mapbtn" id="slRf">Refresh</button>${m[2] > l.Combat ? `<br><span class="req">${esc(m[0])} needs combat ${m[2]}; you're ${l.Combat}.</span>` : ''}`; slTags(); if (slInit.cur != null) slCard(slInit.cur); })
-    .catch(e => { slInit.l = null; if ($('slLv')) $('slLv').textContent = e.message === 'app' ? 'Levels come from the hiscores, which only the desktop app can read.' : e.message === 'none' ? `${pl} isn't on the hiscores.` : 'Could not reach the hiscores. Try again later.'; if ($('slLv') && e.message !== 'app') $('slLv').insertAdjacentHTML('beforeend', ' <button class="mapbtn" id="slRf">Refresh</button>'); });
+  slLevels(pl).then(l => { slInit.l = l; if ($('slLv')) $('slLv').innerHTML = `Combat <b>${l.Combat}</b> · Slayer <b>${l.Slayer}</b> · Att ${l.Attack} · Str ${l.Strength} · Def ${l.Defence} · Rng ${l.Ranged} · Mag ${l.Magic} · Pray ${l.Prayer} <button class="slrf" id="slRf" title="Read the hiscores again">↻</button>${m[2] > l.Combat ? `<br><span class="req">${esc(m[0])} needs combat ${m[2]}; you're ${l.Combat}.</span>` : ''}`; slTags(); if (slInit.cur != null) slCard(slInit.cur); })
+    .catch(e => { slInit.l = null; if ($('slLv')) $('slLv').textContent = e.message === 'app' ? 'Levels come from the hiscores, which only the desktop app can read.' : e.message === 'none' ? `${pl} isn't on the hiscores.` : 'Could not reach the hiscores. Try again later.'; if ($('slLv') && e.message !== 'app') $('slLv').insertAdjacentHTML('beforeend', ' <button class="slrf" id="slRf" title="Read the hiscores again">↻</button>'); });
   try {
     const r = await slTasks(m[1]); if (!$('slT')) return;
     slInit.r = r; const tw = r.reduce((s, x) => s + (x.w || 0), 0); slInit.tw = tw;
-    $('slT').innerHTML = `<input id="slQ" type="search" placeholder="Type or pick your task" autocomplete="off"><div class="res" id="slL">${r.map((x, i) => `<button data-slt="${i}"><span>${esc(x.t)}</span><small></small></button>`).join('')}</div>`; slTags();
+    $('slT').innerHTML = `<input id="slQ" type="search" placeholder="Type or pick your task" autocomplete="off"><p class="sllg"><i class="d"></i>Do <i class="s"></i>Skip <i class="b"></i>Block <i class="l"></i>Locked</p><div id="slL">${r.map((x, i) => `<button data-slt="${i}">${esc(x.t)}</button>`).join('')}</div>`; slTags();
     $('slQ').oninput = () => { const q = $('slQ').value.trim().toLowerCase(); document.querySelectorAll('#slL [data-slt]').forEach(b => { b.style.display = !q || r[+b.dataset.slt].t.toLowerCase().includes(q) ? '' : 'none'; }); };
   } catch (e) { if ($('slT')) $('slT').innerHTML = '<p class="hint">Could not load the task list from the wiki. Check your internet and try again.</p>'; }
 }
 // list labels: the task's verdict, or Locked when the player's Slayer level is too low for it
 function slTags(){
   const r = slInit.r, l = slInit.l; if (!r || !$('slL')) return;
-  document.querySelectorAll('#slL [data-slt]').forEach(b => { const x = r[+b.dataset.slt], req = +((x.req || '').match(/Slayer (\d+)/) || [])[1] || 0, sm = b.querySelector('small');
-    if (l && req > l.Slayer) { sm.textContent = 'Locked (Slayer ' + req + ')'; sm.style.color = 'var(--mute)'; } else { const v = SLV[(SLAY[x.k] || ['s'])[0]]; sm.textContent = v[0]; sm.style.color = v[1]; } });
+  document.querySelectorAll('#slL [data-slt]').forEach(b => { const x = r[+b.dataset.slt], req = +((x.req || '').match(/Slayer (\d+)/) || [])[1] || 0;
+    const lock = l && req > l.Slayer; b.className = (b.classList.contains('on') ? 'on ' : '') + (lock ? 'l' : (SLAY[x.k] || ['s'])[0]); b.title = lock ? 'Needs Slayer ' + req : SLV[(SLAY[x.k] || ['s'])[0]][0]; });
 }
 async function slCard(i){
   const x = slInit.r[i], box = $('slC'); if (!x || !box) return; slInit.cur = i;
@@ -929,7 +937,7 @@ async function slCard(i){
   // bring
   h += `<h5>Bring</h5><ul>`;
   const gear = SLAYER_GEAR[d ? d.title : mon]; if (gear) h += `<li class="req">Must have: ${esc(gear)}</li>`;
-  if (x.req && /Slayer|Defence|completion/i.test(x.req)) h += `<li><small>Needs: ${esc(x.req)}</small></li>`;
+  if (x.req && /Slayer [2-9]|Slayer \d\d|Defence|completion/i.test(x.req)) h += `<li><small>Needs: ${esc(x.req)}</small></li>`;
   if (l) {
     h += `<li>Melee: your best weapon up to ${tierFor(l.Attack)} (Attack ${l.Attack}) and armour up to ${tierFor(l.Defence)} (Defence ${l.Defence}).${l.Attack >= 60 ? ' Dragon weapons need their quests.' : ''}</li>`;
     if (v0 && v0.ew) h += `<li>Weak to <b>${esc(v0.ew)}</b>${v0.ewp ? ' (' + esc(v0.ewp) + '%)' : ''}: use that if you can.</li>`;
@@ -939,9 +947,10 @@ async function slCard(i){
   h += '</ul>';
   // why bother
   h += `<h5>Why bother</h5><p>${cv[2] ? esc(cv[2]) : 'Nothing special for your account: it\'s mostly XP and points.'}</p>${p ? `<button class="mapbtn" data-m="${esc(p.n)}" data-l="${esc(p.n)}">Stats and drops</button>` : mon ? `<a href="${WIKI(d ? d.title : mon)}" target="_blank" rel="noopener" style="color:var(--gold)">Stats and drops on the wiki</a>` : ''}</div>`;
-  box.innerHTML = h; box.scrollIntoView({ block: 'nearest' });
+  box.innerHTML = h.replace('<div class="so">', '<div class="so"><button class="slx" id="slX" title="Close">✕</button>'); box.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 $('body').addEventListener('click', e => {
+  if (e.target.closest('#slX')) { $('slC').innerHTML = ''; slInit.cur = null; document.querySelectorAll('#slL .on').forEach(b => b.classList.remove('on')); return; }
   const tb = e.target.closest('[data-sltab]'); if (tb) { slSet('sl-tab', tb.dataset.sltab); slInit.cur = null; render(); $('body').scrollTop = 0; return; }
   if (e.target.closest('#slRf')) { const n = slGet('sl-player', SL_PLAYERS[0]); try { localStorage.removeItem('hs:' + n.toLowerCase()); } catch (er) {} slInit.cur = null; render(); return; }
   const p = e.target.closest('[data-slp]'); if (p) { slSet('sl-player', p.dataset.slp); slInit.cur = null; render(); return; }
