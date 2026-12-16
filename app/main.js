@@ -60,7 +60,17 @@ ipcMain.handle('shortcut', (e, acc) => { globalShortcut.unregister(acc); return 
 
 // ---- internet updates from GitHub: config.json says which repository to follow
 let CFG = {}; try { CFG = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')); } catch (e) {}
-const RAW = p => (CFG.base || `https://raw.githubusercontent.com/${CFG.repo}/${CFG.branch || 'main'}/`) + p.split('/').map(encodeURIComponent).join('/');
+const RAW = (p, ref) => (CFG.base || `https://raw.githubusercontent.com/${CFG.repo}/${ref || CFG.branch || 'main'}/`) + p.split('/').map(encodeURIComponent).join('/');
+// newest commit id straight from GitHub's API (no 5-minute cache); falls back to the branch if the API says no
+let lastHead = '';
+async function headSha(){
+  if (CFG.base) return '';
+  try {
+    const r = await net.fetch(`https://api.github.com/repos/${CFG.repo}/commits/${CFG.branch || 'main'}`, { headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'GIM-Item-Finder' }, cache: 'no-store' });
+    if (r.ok) { const s = (await r.text()).trim(); if (/^[0-9a-f]{40}$/.test(s)) return s; }
+  } catch (e) {}
+  return '';
+}
 const sha = f => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); } catch (e) { return ''; } };
 const localPath = p => p.startsWith('content/') ? path.join(ROOT, p.slice(8)) : p.startsWith('app/') ? path.join(__dirname, p.slice(4)) : null;
 let checking = false;
@@ -68,18 +78,22 @@ async function checkUpdates(manual){
   if (!CFG.repo || checking) { if (manual && !CFG.repo) note('Updates are not set up yet.'); return; }
   checking = true;
   try {
-    const r = await net.fetch(RAW('manifest.json') + '?t=' + Date.now(), { cache: 'no-store' });
+    const sha = await headSha();
+    if (sha && sha === lastHead && !manual) return;
+    const ref = sha || undefined;
+    const r = await net.fetch(RAW('manifest.json', ref) + '?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('manifest ' + r.status);
     const m = await r.json(); let changed = [], appChanged = false;
     for (const [p, h] of Object.entries(m.files || {})) {
       const lp = localPath(p); if (!lp || sha(lp) === h) continue;
-      const fr = await net.fetch(RAW(p) + '?v=' + h.slice(0, 12), { cache: 'no-store' });
+      const fr = await net.fetch(RAW(p, ref) + '?v=' + h.slice(0, 12), { cache: 'no-store' });
       if (!fr.ok) throw new Error(p + ' ' + fr.status);
       const buf = Buffer.from(await fr.arrayBuffer());
       if (crypto.createHash('sha256').update(buf).digest('hex') !== h) throw new Error(p + ' checksum mismatch (try again in a few minutes)');
       fs.mkdirSync(path.dirname(lp), { recursive: true }); fs.writeFileSync(lp + '.new', buf); fs.renameSync(lp + '.new', lp);
       changed.push(p); if (p.startsWith('app/')) appChanged = true;
     }
+    if (sha) lastHead = sha;
     if (changed.length) {
       try { fs.writeFileSync(path.join(ROOT, 'installed-version.txt'), String(m.version || '')); } catch (e) {}
       if (appChanged) { app.relaunch(); app.exit(0); return; }
@@ -126,7 +140,8 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   createWindow(); watchUpdates(); makeShortcuts(false);
-  setTimeout(() => checkUpdates(false), 8000); setInterval(() => checkUpdates(false), 30 * 60 * 1000);
+  setTimeout(() => checkUpdates(false), 5000); setInterval(() => checkUpdates(false), 90 * 1000);
+  let lastFocusCheck = 0; win.on('focus', () => { if (Date.now() - lastFocusCheck > 60000) { lastFocusCheck = Date.now(); checkUpdates(false); } });
 });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', () => app.quit());
