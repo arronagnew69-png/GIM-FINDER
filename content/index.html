@@ -70,7 +70,7 @@ body.float.standalone:not(.small) #grip{display:block}
 #slL{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px;padding:1px}
 #slL button{display:flex;align-items:center;gap:5px;text-align:left;border:1px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:5px;padding:4px 6px;font-size:12.5px;line-height:1.2;min-height:28px;cursor:pointer}
 #slL button::before,.sllg i{content:'';width:8px;height:8px;border-radius:50%;flex:none;background:var(--gold);display:inline-block}
-#slL button.d::before,.sllg i.d{background:var(--green)}#slL button.b::before,.sllg i.b{background:var(--red)}#slL button.l::before,.sllg i.l{background:var(--mute)}#slL button.l{color:var(--mute)}
+#slL button.d::before,.sllg i.d{background:var(--green)}#slL button.b::before,.sllg i.b{background:var(--red)}#slL button.lk{color:var(--mute);opacity:.75}#slL button.lk::after{content:'🔒';margin-left:auto;font-size:10px}
 #slL button:hover,#slL button.on{border-color:var(--gold)}.sllg{font-size:11px;color:var(--mute);margin:2px 0 4px;display:flex;gap:5px;align-items:center}.sllg i{margin-left:6px}.sllg i:first-child{margin-left:0}
 #slC .so{border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--panel)}#slC h5{margin:8px 0 2px;font-size:13px}#slC ol,#slC ul{margin:2px 0;padding-left:18px}#slC p{margin:3px 0}
 .slgh{grid-column:1/-1;margin:6px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--gold)}.slgh:first-child{margin-top:0}.slgh.d{color:var(--green)}.slgh.b{color:var(--red)}.slgh.l{color:var(--mute)}.slgh small{color:var(--mute);font-weight:400}.slx{float:right;margin:-2px -4px 0 6px;border:0;background:none;color:var(--mute);font-size:12px;cursor:pointer}
@@ -904,11 +904,11 @@ async function slInit(){
 function slTags(){
   const r = slInit.r, l = slInit.l; if (!r || !$('slL')) return;
   document.querySelectorAll('#slL [data-slt]').forEach(b => { const x = r[+b.dataset.slt], req = +((x.req || '').match(/Slayer (\d+)/) || [])[1] || 0;
-    const lock = l && req > l.Slayer; b.dataset.g = lock ? 'l' : (SLAY[x.k] || ['s'])[0]; b.className = (b.classList.contains('on') ? 'on ' : '') + b.dataset.g; b.title = lock ? 'Needs Slayer ' + req : SLV[b.dataset.g][0]; });
+    const lock = l && req > l.Slayer; b.dataset.g = (SLAY[x.k] || ['s'])[0]; b.className = (b.classList.contains('on') ? 'on ' : '') + b.dataset.g + (lock ? ' lk' : ''); b.title = SLV[b.dataset.g][0] + (lock ? ' · locked until Slayer ' + req : ''); });
   // group the tiles: Do, then Skip, Block, Locked, each with a heading
   const L = $('slL'), bs = [...L.querySelectorAll('[data-slt]')];
   L.querySelectorAll('.slgh').forEach(h => h.remove());
-  for (const [g, n] of [['d', 'Do'], ['s', 'Skip'], ['b', 'Block'], ['l', 'Locked: Slayer level too low']]) {
+  for (const [g, n] of [['d', 'Do'], ['s', 'Skip'], ['b', 'Block']]) {
     const grp = bs.filter(b => b.dataset.g === g).sort((a, b) => a.textContent.localeCompare(b.textContent)); if (!grp.length) continue;
     L.insertAdjacentHTML('beforeend', `<h6 class="slgh ${g}">${n} <small>${grp.length}</small></h6>`); grp.forEach(b => L.appendChild(b));
   }
